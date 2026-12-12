@@ -5,8 +5,8 @@
 // 从 stdin 读 Claude Code 会话 JSON，打印一行 ANSI 彩色文本。
 // 字段（默认顺序）：目录 · 模型 · 思考强度 · 上下文百分比 · Go 额度(5h/7d/30d) · git 分支
 //
-// OpenCode Go 额度走官方接口 https://opencode.ai/zen/go/v1/usage
-// （与控制台同源），60s 缓存 + 后台子进程刷新，渲染不阻塞网络。
+// 配色自动跟随 Claude Code 的 theme（读 settings.json）：dark* → 暗色蓝紫，light* → 深色亮底。
+// OpenCode Go 额度走官方接口 https://opencode.ai/zen/go/v1/usage（与控制台同源），60s 缓存 + 后台子进程刷新。
 
 const fs = require('fs');
 const os = require('os');
@@ -27,15 +27,6 @@ const DIM   = '\x1b[2m';
 
 // 256 色前景
 const c256 = (n) => `\x1b[38;5;${n}m`;
-
-const MODEL  = c256(141);            // 紫
-const DIR    = c256(81);             // 青蓝
-const GO_LAB = c256(213);            // 粉紫
-const BRANCH = c256(114);            // 绿
-const SEPC   = c256(240);            // 分隔符暗灰
-
-const SEP = ' ' + DIM + SEPC + '│' + RESET + ' ';
-const DOT = DIM + SEPC + '·' + RESET + ' ';
 
 const isNum = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
 const isStr = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
@@ -66,6 +57,50 @@ function getToken() {
     return (s.env && s.env.ANTHROPIC_AUTH_TOKEN) || null;
   } catch (e) { return null; }
 }
+
+// ---------- 配色（跟随 Claude Code theme） ----------
+const PALETTES = {
+  dark: {
+    model: 141, dir: 81, goLab: 213, branch: 114, sep: 240,
+    ctxLow: 76, ctxMid: 220, ctxHigh: 196,
+    effLow: 245, effMedium: 222, effHigh: 214, effXhigh: 208, effMax: 196,
+  },
+  light: {
+    model: 90, dir: 25, goLab: 162, branch: 29, sep: 242,
+    ctxLow: 28, ctxMid: 136, ctxHigh: 124,
+    effLow: 244, effMedium: 136, effHigh: 172, effXhigh: 166, effMax: 124,
+  },
+};
+
+function detectTheme() {
+  // 1. config.json 手动覆盖
+  const cfg = readConfig();
+  if (cfg && (cfg.theme === 'light' || cfg.theme === 'dark')) return cfg.theme;
+  // 2. 读 Claude Code settings.json 的 theme
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'settings.json'), 'utf8'));
+    const t = (s.theme || '').toLowerCase();
+    if (t.includes('light')) return 'light';
+    if (t.includes('dark')) return 'dark';
+    if (t.startsWith('custom:')) {
+      const slug = t.slice(7);
+      const tf = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'themes', slug + '.json'), 'utf8'));
+      return (tf.base && tf.base.toLowerCase().includes('light')) ? 'light' : 'dark';
+    }
+  } catch (e) { /* ignore */ }
+  return 'dark'; // auto / 无 theme → 默认暗色
+}
+
+const P = PALETTES[detectTheme()] || PALETTES.dark;
+
+const MODEL  = c256(P.model);
+const DIR    = c256(P.dir);
+const GO_LAB = c256(P.goLab);
+const BRANCH = c256(P.branch);
+const SEPC   = c256(P.sep);
+
+const SEP = ' ' + DIM + SEPC + '│' + RESET + ' ';
+const DOT = DIM + SEPC + '·' + RESET + ' ';
 
 // ---------- Go 额度缓存 ----------
 function readCache() {
@@ -120,36 +155,47 @@ function paint(code, text) {
 }
 
 function levelColor(pct) {
-  return pct < 50 ? c256(76) : (pct < 80 ? c256(220) : c256(196)); // 绿/黄/红
+  const n = pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
+  return c256(n);
+}
+
+function effortColor(level) {
+  const map = { low: P.effLow, medium: P.effMedium, high: P.effHigh, xhigh: P.effXhigh, max: P.effMax };
+  return c256(map[level] || P.effMedium);
 }
 
 function getCwd(data) {
   return isStr(get(get(data, 'workspace'), 'current_dir')) || isStr(get(data, 'cwd'));
 }
 
-// ---------- 各字段段 ----------
+function truncate(s, max) {
+  if (s.length <= max) return s;
+  const half = Math.floor((max - 1) / 2);
+  return s.slice(0, half) + '…' + s.slice(-half);
+}
+
+// 目录：项目根显示项目名，子目录显示 ~/相对路径（~ = project_dir）
 function segDir(data) {
   const cwd = getCwd(data);
   if (!cwd) return null;
-  const name = cwd.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() || cwd;
-  return paint(DIR, name);
+  const proj = isStr(get(get(data, 'workspace'), 'project_dir'));
+  const norm = (p) => p.replace(/\\/g, '/').replace(/\/+$/, '');
+  const base = (p) => norm(p).split('/').pop() || p;
+
+  if (proj && norm(cwd) === norm(proj)) {
+    return paint(DIR, base(proj));                          // 项目根 → 项目名
+  }
+  if (proj && norm(cwd).startsWith(norm(proj) + '/')) {
+    const rel = norm(cwd).slice(norm(proj).length + 1);
+    return paint(DIR, '~/' + truncate(rel, 24));            // 子目录 → ~/相对路径
+  }
+  return paint(DIR, base(cwd));                             // 项目外 → basename
 }
 
 function segModel(data) {
   const model = isStr(get(get(data, 'model'), 'display_name')) ||
                 isStr(get(get(data, 'model'), 'id'));
   return model ? paint(BOLD + MODEL, model) : null;
-}
-
-function effortColor(level) {
-  switch (level) {
-    case 'low':    return c256(245); // 浅灰
-    case 'medium': return c256(222); // 黄
-    case 'high':   return c256(214); // 橙黄
-    case 'xhigh':  return c256(208); // 橙
-    case 'max':    return c256(196); // 红
-    default:       return c256(222);
-  }
 }
 
 function segEffort(data) {
@@ -271,13 +317,16 @@ function printHelp() {
 字段（默认顺序，可用 config.segments 重排/删减）：
   dir · model · effort · context · quota · branch
 
+配色自动跟随 Claude Code 的 theme（settings.json）：
+  dark* / auto → 暗色蓝紫；light* → 深色亮底；config.json 的 theme 可手动覆盖。
+
 token 优先级（从高到低）：
   1. 环境变量 OPENCODE_GO_API_KEY / ANTHROPIC_AUTH_TOKEN
   2. 配置文件 ~/.config/cc-go-statusline/config.json 的 token
   3. ~/.claude/settings.json 的 env.ANTHROPIC_AUTH_TOKEN
 
 配置文件（可选）：
-  { "token": "oc_sk_xxx", "segments": ["dir","model","effort","context","quota","branch"] }
+  { "token": "oc_sk_xxx", "theme": "dark", "segments": ["dir","model","effort","context","quota","branch"] }
 `);
 }
 

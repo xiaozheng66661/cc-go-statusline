@@ -3,66 +3,96 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>状态栏预览</title>
+<title>cc-go-statusline 预览</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   body {
     background:#101014; color:#c8c8cc; font-family:"Cascadia Mono","Consolas","Sarasa Mono SC",monospace;
     padding:28px; min-height:100vh;
   }
-  h1 { font-size:15px; color:#9a9aa0; font-weight:600; margin-bottom:6px; }
+  h1 { font-size:15px; color:#9a9aa0; font-weight:600; margin-bottom:4px; }
   .sub { font-size:12px; color:#5c5c66; margin-bottom:22px; }
+  h2 { font-size:13px; color:#9a9aa0; font-weight:600; margin:22px 0 10px; }
   .term {
-    background:#16161a; border:1px solid #2a2a32; border-radius:8px;
-    padding:18px 20px; margin-bottom:18px;
+    border-radius:8px; padding:18px 20px; margin-bottom:12px;
   }
   .term .topbar { display:flex; gap:6px; margin-bottom:14px; align-items:center; }
   .term .dot { width:11px; height:11px; border-radius:50%; }
-  .term .tlabel { margin-left:10px; font-size:11px; color:#6a6a74; }
+  .term .tlabel { margin-left:10px; font-size:11px; }
   .statusline { font-size:15px; line-height:1.5; white-space:pre-wrap; word-break:break-all; }
-  .legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; font-size:12px; }
-  .legend .it { display:flex; align-items:center; gap:6px; color:#8a8a92; }
+
+  /* 暗色终端 */
+  .term.dark { background:#16161a; border:1px solid #2a2a32; }
+  .term.dark .tlabel { color:#6a6a74; }
+  /* 亮色终端 */
+  .term.light { background:#f6f5f1; border:1px solid #ddd8cf; }
+  .term.light .tlabel { color:#8a857c; }
+
+  .legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; font-size:12px; color:#8a8a92; }
+  .legend .it { display:flex; align-items:center; gap:6px; }
   .legend .sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
-  h2 { font-size:13px; color:#9a9aa0; font-weight:600; margin:26px 0 10px; }
-  .note { font-size:12px; color:#7a7a84; line-height:1.8; }
+
+  .note { font-size:12px; color:#7a7a84; line-height:1.9; margin-top:16px; }
+  .note b { color:#c8c8cc; }
   code { background:#22222a; padding:1px 6px; border-radius:4px; color:#e8c37a; font-size:12px; }
+
+  .rules { font-size:13px; line-height:2.1; color:#b8b8be; }
+  .rules .w { color:#585858; }
 </style>
 </head>
 <body>
-  <h1>Claude Code 状态栏 · 最终版</h1>
-  <div class="sub">你的真实数据（额度实时从 key 拉到，分支从 git 读到）</div>
+  <h1>cc-go-statusline · 效果预览</h1>
+  <div class="sub">专注 OpenCode Go 的状态栏 · 配色自动跟随 Claude Code 主题</div>
 
-  <div class="term">
+  <h2>暗色主题（dark / dark-ansi / auto）</h2>
+  <div class="term dark">
     <div class="topbar">
-      <span class="dot" style="background:#ff5f56"></span>
-      <span class="dot" style="background:#ffbd2e"></span>
-      <span class="dot" style="background:#27c93f"></span>
-      <span class="tlabel">PowerShell · Windows Terminal</span>
+      <span class="dot" style="background:#ff5f56"></span><span class="dot" style="background:#ffbd2e"></span><span class="dot" style="background:#27c93f"></span>
+      <span class="tlabel">PowerShell · dark-ansi</span>
     </div>
     <div class="statusline"><span style="color:#5fd7ff">omaha-system-fronted-vue-app</span> <span style="color:#585858">│</span> <span style="color:#af5fd7;font-weight:700">deepseek-v4.1-flash</span> <span style="color:#8a8a8a">low</span> <span style="color:#585858">│</span> <span style="color:#5fd700">37%</span> <span style="color:#585858">│</span> <span style="color:#888">go</span> <span style="color:#ff87d7">5h</span> <span style="color:#5fd700">2%</span><span style="color:#585858">·</span> <span style="color:#ff87d7">7d</span> <span style="color:#5fd700">9%</span><span style="color:#585858">·</span> <span style="color:#ff87d7">30d</span> <span style="color:#5fd700">4%</span> <span style="color:#585858">│</span> <span style="color:#87d787">⎇ master</span></div>
   </div>
 
+  <h2>亮色主题（light / light-ansi）· 子目录场景</h2>
+  <div class="term light">
+    <div class="topbar">
+      <span class="dot" style="background:#ff5f56"></span><span class="dot" style="background:#ffbd2e"></span><span class="dot" style="background:#27c93f"></span>
+      <span class="tlabel">PowerShell · light-ansi</span>
+    </div>
+    <div class="statusline"><span style="color:#005faf">~/src/pages</span> <span style="color:#6c6c6c">│</span> <span style="color:#870087;font-weight:700">deepseek-v4.1-flash</span> <span style="color:#808080">low</span> <span style="color:#6c6c6c">│</span> <span style="color:#008700">37%</span> <span style="color:#6c6c6c">│</span> <span style="color:#555">go</span> <span style="color:#d7005f">5h</span> <span style="color:#008700">2%</span><span style="color:#6c6c6c">·</span> <span style="color:#d7005f">7d</span> <span style="color:#008700">9%</span><span style="color:#6c6c6c">·</span> <span style="color:#d7005f">30d</span> <span style="color:#008700">4%</span> <span style="color:#6c6c6c">│</span> <span style="color:#00875f">⎇ master</span></div>
+  </div>
+
+  <h2>目录显示规则（~ = 项目根）</h2>
+  <div class="term dark">
+    <div class="rules">
+      <span class="w">项目根（current_dir == project_dir）</span> → <span style="color:#5fd7ff">omaha-system-fronted-vue-app</span><br>
+      <span class="w">cd 到子目录</span> → <span style="color:#5fd7ff">~/src/pages</span><br>
+      <span class="w">cd 到项目外</span> → <span style="color:#5fd7ff">another</span>（回退显示目录名）
+    </div>
+  </div>
+
   <h2>颜色逻辑</h2>
-  <div class="term">
+  <div class="term dark">
     <div class="statusline" style="font-size:14px">
-      <span style="color:#5fd700">30%</span> <span style="color:#585858">低占用·绿</span><br><br>
-      <span style="color:#ffd700">62%</span> <span style="color:#585858">中占用·黄</span><br><br>
+      <span style="color:#5fd700">30%</span> <span style="color:#585858">低占用·绿</span>&nbsp;&nbsp;
+      <span style="color:#ffd700">62%</span> <span style="color:#585858">中占用·黄</span>&nbsp;&nbsp;
       <span style="color:#ff0000">88%</span> <span style="color:#585858">高占用·红</span><br><br>
       <span style="color:#8a8a8a">low</span> <span style="color:#ffd787">medium</span> <span style="color:#ffaf00">high</span> <span style="color:#ff8700">xhigh</span> <span style="color:#ff0000">max</span> <span style="color:#585858">思考强度·灰→红</span>
     </div>
     <div class="legend">
       <div class="it"><span class="sw" style="background:#5fd7ff"></span>目录</div>
       <div class="it"><span class="sw" style="background:#af5fd7"></span>模型</div>
-      <div class="it"><span class="sw" style="background:#8a8a8a"></span>思考强度（灰→红随量级）</div>
-      <div class="it"><span class="sw" style="background:#5fd700"></span>上下文/额度百分比（绿/黄/红）</div>
-      <div class="it"><span class="sw" style="background:#ff87d7"></span>OpenCode 额度标签</div>
+      <div class="it"><span class="sw" style="background:#8a8a8a"></span>思考强度（灰→红）</div>
+      <div class="it"><span class="sw" style="background:#5fd700"></span>上下文/额度（绿/黄/红）</div>
+      <div class="it"><span class="sw" style="background:#ff87d7"></span>额度标签</div>
       <div class="it"><span class="sw" style="background:#87d787"></span>git 分支</div>
     </div>
   </div>
 
   <div class="note">
-    字段顺序：<code>目录 │ 模型 │ 思考强度 │ 上下文百分比 │ go 额度(5h/7d/30d) │ git 分支</code><br><br>
-    分支是实时 <code>git rev-parse</code> 读的（非 git 目录自动隐藏）；额度 60 秒缓存不卡渲染。
+    <b>配色跟随主题</b>：读 Claude Code <code>settings.json</code> 的 <code>theme</code> 字段——<code>dark*</code>/<code>auto</code> 走暗色蓝紫，<code>light*</code> 走深色亮底，<code>custom:&lt;slug&gt;</code> 读主题文件的 <code>base</code>。<br>
+    <b>目录</b>：项目根显示项目名，<code>cd</code> 到子目录显示 <code>~/相对路径</code>（超 24 字符中间省略）。<br>
+    <b>额度</b>：官方 <code>/v1/usage</code> 接口，60s 缓存；<b>分支</b>：实时 <code>git rev-parse</code>。
   </div>
 </body>
 </html>
