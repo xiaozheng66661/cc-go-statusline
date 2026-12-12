@@ -1,0 +1,27 @@
+{
+  "name": "cc-go-statusline",
+  "version": "0.1.0",
+  "description": "Claude Code CLI 状态栏，专注 OpenCode Go：目录/模型/思考强度/上下文/Go 额度(5h·7d·30d)/git 分支，单行蓝紫配色。",
+  "license": "MIT",
+  "author": "xiaozheng66661",
+  "bin": {
+    "cc-go-statusline": "bin/cc-go-statusline.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "claude-code",
+    "statusline",
+    "opencode",
+    "opencode-go",
+    "cli",
+    "anthropic"
+  ],
+  "scripts": {
+    "test": "node bin/cc-go-statusline.js --help"
+  }
+}
