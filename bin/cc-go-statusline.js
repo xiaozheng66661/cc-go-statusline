@@ -30,7 +30,6 @@ const c256 = (n) => `\x1b[38;5;${n}m`;
 
 const MODEL  = c256(141);            // 紫
 const DIR    = c256(81);             // 青蓝
-const EFFORT = c256(222);            // 黄
 const GO_LAB = c256(213);            // 粉紫
 const BRANCH = c256(114);            // 绿
 const SEPC   = c256(240);            // 分隔符暗灰
@@ -142,9 +141,20 @@ function segModel(data) {
   return model ? paint(BOLD + MODEL, model) : null;
 }
 
+function effortColor(level) {
+  switch (level) {
+    case 'low':    return c256(245); // 浅灰
+    case 'medium': return c256(222); // 黄
+    case 'high':   return c256(214); // 橙黄
+    case 'xhigh':  return c256(208); // 橙
+    case 'max':    return c256(196); // 红
+    default:       return c256(222);
+  }
+}
+
 function segEffort(data) {
   const effort = isStr(get(get(data, 'effort'), 'level'));
-  return effort ? paint(EFFORT, effort) : null;
+  return effort ? paint(effortColor(effort), effort) : null;
 }
 
 function segContext(data) {
@@ -230,7 +240,17 @@ async function main() {
     ? cfg.segments : DEFAULT_SEGMENTS;
 
   const segs = [];
-  for (const name of order) {
+  for (let i = 0; i < order.length; i++) {
+    const name = order[i];
+    // 模型和思考强度是一组：之间用空格，不插竖线
+    if (name === 'model' && order[i + 1] === 'effort') {
+      const m = SEGMENT_FNS.model(data);
+      const e = SEGMENT_FNS.effort(data);
+      const merged = [m, e].filter(Boolean).join(' ');
+      if (merged) segs.push(merged);
+      i++;
+      continue;
+    }
     const fn = SEGMENT_FNS[name];
     if (!fn) continue;
     const out = fn(data);
