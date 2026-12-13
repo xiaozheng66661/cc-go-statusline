@@ -2,6 +2,8 @@
 
 Claude Code CLI 状态栏，**专注 OpenCode Go** 场景 —— 三层配色（预设风格 / 整行渐变 / 自定义字段色），显示你真正关心的信息。
 
+![可视化配置器](docs/screenshot.png)
+
 ```
 omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ 5h 2% · 7d 9% · 30d 4% │ ⎇ master
 ```
