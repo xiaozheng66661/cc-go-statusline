@@ -1,12 +1,12 @@
 # cc-go-statusline
 
-Claude Code CLI 状态栏，**专注 OpenCode Go** 场景 —— 单行蓝紫配色，显示你真正关心的信息。
+Claude Code CLI 状态栏，**专注 OpenCode Go** 场景 —— 三层配色（预设风格 / 整行渐变 / 自定义字段色），显示你真正关心的信息。
 
 ```
 omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ go 5h 2% · 7d 9% · 30d 4% │ ⎇ master
 ```
 
-- 🟦 目录 · 🟪 模型 · 🟨 思考强度 · 🟩 上下文百分比（绿/黄/红随占用变色）· 🟪 Go 额度（5h/7d/30d）· 🟩 git 分支
+- 字段：目录 · 模型 · 思考强度 · 上下文百分比 · Go 额度（5h/7d/30d）· git 分支 —— 配色支持预设风格、整行渐变、自定义字段色（见「配色」）
 
 > 🖥️ 浏览器打开 [docs/preview.html](docs/preview.html) 看真实终端渲染效果（含颜色）。
 > 🎛️ 想自己选配，打开 [docs/configurator.html](docs/configurator.html) —— 可视化勾选字段、拖排序、选配色，生成一句命令直接落地。
@@ -22,6 +22,8 @@ omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ go 5h 2
 - git 分支实时读取，非 git 目录自动隐藏
 - token 自动从环境变量 / 配置文件 / Claude Code settings.json 三级获取
 - 字段顺序、删减可用配置文件一行搞定
+- 三层配色：预设风格（极简蓝紫/整行渐变/多彩）+ palette 命名色覆盖 + 真·逐字符渐变 / darken / lighten
+- 整行渐变内置彩虹/紫蓝/黄昏/极光四套预设，支持自定义起止色
 
 ## 安装
 
@@ -78,6 +80,52 @@ npm install -g cc-go-statusline
 { "segments": ["model", "quota"] }
 ```
 
+### 配色
+
+配色分三层，从简单到进阶：
+
+**1. 预设风格 `style`** —— 一套默认色：
+
+| 值 | 效果 |
+| --- | --- |
+| `mono` | 极简蓝紫（字段统一蓝紫系，明度分主次） |
+| `gradient` | 整行渐变（从左到右逐字符渐变） |
+| `colorful` | 多彩（目录青 / 模型紫 / 额度粉 / 分支绿） |
+
+```json
+{ "style": "gradient" }
+```
+
+**2. 整行渐变 `gradient`** —— 仅 `style=gradient` 时生效，支持预设名或自定义起止色：
+
+```json
+{ "style": "gradient", "gradient": "rainbow" }
+```
+
+```json
+{ "style": "gradient", "gradient": ["#ff3b30", "#5856d6"] }
+```
+
+预设名：`rainbow`（彩虹）、`violet`（紫蓝）、`sunset`（黄昏）、`aurora`（极光）。
+
+**3. 命名色 `palette`** —— 覆盖预设里单个字段色，值支持 hex / 渐变 / 明暗函数：
+
+```json
+{
+  "palette": {
+    "dir": "#5fd7ff",
+    "model": { "gradient": ["#af5fd7", "#87afff"] },
+    "branch": "darken(#af5fd7, 20)"
+  }
+}
+```
+
+可覆盖字段：`dir` `model` `quota` `branch` `sep`，状态色 `context_low/mid/high`、`effort_low/medium/high/xhigh/max`。颜色值写法：
+
+- `"#hex"` 纯色
+- `{ "gradient": ["#a", "#b"] }` 或 `"linear-gradient(#a, #b)"` 逐字符渐变
+- `"darken(#hex, 20)"` / `"lighten(#hex, 20)"` 明暗派生（HSL 空间）
+
 ## 项目结构
 
 ```
@@ -90,4 +138,5 @@ cc-go-statusline/
 
 ## 更新日志
 
+- **0.2.0** — 配色系统重构：预设风格（mono/gradient/colorful）、整行逐字符渐变（4 套预设 + 自定义起止色）、palette 命名色覆盖、darken/lighten 明暗派生；可视化配置器支持配色选择。
 - **0.1.0** — 首个版本：目录/模型/思考强度/上下文/Go 额度/git 分支，蓝紫配色，额度 60s 缓存。
