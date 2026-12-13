@@ -148,6 +148,15 @@
     border-color:var(--accent); color:#fff;
     box-shadow:0 0 14px rgba(157,123,255,0.25);
   }
+  .gradient-cfg { margin-top:12px; }
+  .color-hint { font-size:11px; color:var(--muted); display:block; margin-bottom:7px; }
+  .pills.small .pill { padding:3px 10px; font-size:11px; }
+  .grad-custom { display:flex; gap:12px; margin-top:10px; align-items:center; }
+  .grad-custom label { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); cursor:pointer; }
+  .grad-custom input[type="color"] {
+    width:26px; height:26px; padding:0; border:1px solid var(--border);
+    border-radius:7px; background:transparent; cursor:pointer;
+  }
 
   /* ===== 生成 + 输出（右栏） ===== */
   .gen-btn {
@@ -235,6 +244,28 @@
             <div class="statusline-editor" id="editorEl"></div>
             <div class="add-row" id="addRow"></div>
           </div>
+          <div class="cfg-block">
+            <span class="cfg-label">配色风格</span>
+            <div class="pills" id="stylePills">
+              <span class="pill active" data-style="mono">极简蓝紫</span>
+              <span class="pill" data-style="gradient">整行渐变</span>
+              <span class="pill" data-style="colorful">多彩</span>
+            </div>
+            <div class="gradient-cfg" id="gradientCfg" style="display:none">
+              <span class="color-hint">渐变方案：</span>
+              <div class="pills small" id="gradPills">
+                <span class="pill active" data-grad="rainbow">彩虹</span>
+                <span class="pill" data-grad="violet">紫蓝</span>
+                <span class="pill" data-grad="sunset">黄昏</span>
+                <span class="pill" data-grad="aurora">极光</span>
+                <span class="pill" data-grad="custom">自定义</span>
+              </div>
+              <div class="grad-custom" id="gradCustom" style="display:none">
+                <label>起 <input type="color" id="gradStart" value="#ff3b30"></label>
+                <label>终 <input type="color" id="gradEnd" value="#5856d6"></label>
+              </div>
+            </div>
+          </div>
         </div>
 
         <button class="gen-btn" id="genBtn">生成配置</button>
@@ -269,17 +300,43 @@ const FIELDS = [
 ];
 
 const PALETTES = {
-  dark: {
-    model:'#af5fd7', dir:'#5fd7ff', sep:'#585858', go:'#888888',
-    goLab:'#ff87d7', goVal:'#5fd700', branch:'#87d787',
-    ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
-    effort:{ low:'#8a8a8a', medium:'#ffd787', high:'#ffaf00', xhigh:'#ff8700', max:'#ff0000' },
+  // 配色约束：信息色（目录/模型/额度/分支）统一一个色系，用明度/色相分主次；
+  // 状态色（上下文%/额度%/思考强度）只用 绿→黄→红。
+  mono: {
+    dark: {
+      model:'#af5fd7', dir:'#87afff', sep:'#585858', go:'#8787d7', goLab:'#8787d7', branch:'#8787d7',
+      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
+      effort:{ low:'#8a8a8a', medium:'#ffd787', high:'#ffaf00', xhigh:'#ff8700', max:'#ff0000' },
+    },
+    light: {
+      model:'#5f00af', dir:'#005faf', sep:'#6c6c6c', go:'#5f5faf', goLab:'#5f5faf', branch:'#5f5faf',
+      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
+      effort:{ low:'#444444', medium:'#875f00', high:'#af5f00', xhigh:'#af5f5f', max:'#870000' },
+    },
   },
-  light: {
-    model:'#5f00af', dir:'#005faf', sep:'#6c6c6c', go:'#555555',
-    goLab:'#af005f', goVal:'#005f00', branch:'#00875f',
-    ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
-    effort:{ low:'#444444', medium:'#875f00', high:'#af5f00', xhigh:'#af5f5f', max:'#870000' },
+  gradient: {
+    dark: {
+      model:'#87afff', dir:'#5fd7ff', sep:'#585858', go:'#af5fd7', goLab:'#af5fd7', branch:'#d787d7',
+      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
+      effort:{ low:'#8a8a8a', medium:'#ffd787', high:'#ffaf00', xhigh:'#ff8700', max:'#ff0000' },
+    },
+    light: {
+      model:'#5f5faf', dir:'#005faf', sep:'#6c6c6c', go:'#5f00af', goLab:'#5f00af', branch:'#af005f',
+      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
+      effort:{ low:'#444444', medium:'#875f00', high:'#af5f00', xhigh:'#af5f5f', max:'#870000' },
+    },
+  },
+  colorful: {
+    dark: {
+      model:'#af5fd7', dir:'#5fd7ff', sep:'#585858', go:'#888888', goLab:'#ff87d7', branch:'#87d787',
+      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
+      effort:{ low:'#8a8a8a', medium:'#ffd787', high:'#ffaf00', xhigh:'#ff8700', max:'#ff0000' },
+    },
+    light: {
+      model:'#5f00af', dir:'#005faf', sep:'#6c6c6c', go:'#555555', goLab:'#af005f', branch:'#00875f',
+      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
+      effort:{ low:'#444444', medium:'#875f00', high:'#af5f00', xhigh:'#af5f5f', max:'#870000' },
+    },
   },
 };
 
@@ -288,6 +345,10 @@ const state = {
   enabled: Object.fromEntries(FIELDS.map(f => [f.id, true])),
   effort: 'low',
   dirMode: 'root',
+  style: 'mono',
+  gradPreset: 'rainbow',
+  gradStart: '#ff3b30',
+  gradEnd: '#5856d6',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -304,7 +365,7 @@ function makeSeg(id) {
   seg.setAttribute('role', 'button');
   const hint = id === 'effort' ? '点击切换强度' : id === 'dir' ? '点击切换项目根/子目录' : '点击移除';
   seg.title = f.label + '（' + hint + ' · 拖动排序）';
-  seg.innerHTML = renderField(id, 'dark');
+  seg.textContent = fieldPlainText(id);
   // 悬停 × 移除
   const x = document.createElement('span');
   x.className = 'x';
@@ -423,7 +484,7 @@ function span(color, text, bold) {
   return `<span style="color:${color}${bold?';font-weight:700':''}">${text}</span>`;
 }
 function renderField(name, theme) {
-  const P = PALETTES[theme];
+  const P = PALETTES[state.style][theme];
   const levelColor = (pct) => pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
   switch (name) {
     case 'dir':
@@ -440,25 +501,60 @@ function renderField(name, theme) {
   }
   return '';
 }
+// 整行渐变预设（与脚本一致）
+const GRAD_PRESETS = {
+  rainbow: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#5856d6'],
+  violet:  ['#7c3aed', '#3b82f6'],
+  sunset:  ['#f97316', '#ec4899', '#8b5cf6'],
+  aurora:  ['#10b981', '#06b6d4', '#8b5cf6'],
+};
+function currentGradientStops() {
+  if (state.gradPreset === 'custom') return [state.gradStart, state.gradEnd];
+  return GRAD_PRESETS[state.gradPreset] || GRAD_PRESETS.violet;
+}
+function fieldPlainText(name) {
+  switch (name) {
+    case 'dir': return state.dirMode === 'sub' ? '~/src/pages' : 'project';
+    case 'model': return 'deepseek-v4.1-flash';
+    case 'effort': return state.effort;
+    case 'context': return '37%';
+    case 'quota': return 'go 5h 2% · 7d 9% · 30d 4%';
+    case 'branch': return '⎇ master';
+  }
+  return '';
+}
 function renderStatusline(theme) {
-  const segs = [];
+  const parts = [];
   for (let i = 0; i < state.order.length; i++) {
     const name = state.order[i];
     if (!state.enabled[name]) continue;
     if (name === 'model' && state.order[i+1] === 'effort' && state.enabled['effort']) {
-      segs.push(renderField('model', theme) + ' ' + renderField('effort', theme));
+      parts.push(state.style === 'gradient'
+        ? 'deepseek-v4.1-flash ' + state.effort
+        : renderField('model', theme) + ' ' + renderField('effort', theme));
       i++;
       continue;
     }
-    segs.push(renderField(name, theme));
+    parts.push(state.style === 'gradient' ? fieldPlainText(name) : renderField(name, theme));
   }
-  const sep = `<span style="color:${PALETTES[theme].sep}">│</span>`;
-  $('statusline-' + theme).innerHTML = segs.join(' ' + sep + ' ');
+  const el = $('statusline-' + theme);
+  if (state.style === 'gradient') {
+    const stops = currentGradientStops();
+    const grad = `linear-gradient(90deg, ${stops.join(',')})`;
+    el.innerHTML = `<span style="background:${grad};-webkit-background-clip:text;background-clip:text;color:transparent;">${parts.join(' │ ')}</span>`;
+  } else {
+    const sep = `<span style="color:${PALETTES[state.style][theme].sep}">│</span>`;
+    el.innerHTML = parts.join(' ' + sep + ' ');
+  }
 }
 function renderPreview() { renderStatusline('dark'); renderStatusline('light'); }
 
 function buildConfig() {
-  return { segments: state.order.filter(id => state.enabled[id]) };
+  const cfg = { segments: state.order.filter(id => state.enabled[id]), style: state.style };
+  if (state.style === 'gradient') {
+    cfg.gradient = state.gradPreset === 'custom' ? [state.gradStart, state.gradEnd] : state.gradPreset;
+  }
+  return cfg;
 }
 function renderOutput() {
   const json = JSON.stringify(buildConfig());
@@ -483,6 +579,31 @@ function copy(text, btn) {
 $('genBtn').addEventListener('click', renderOutput);
 $('copyJson').addEventListener('click', (e) => copy($('jsonOut').textContent, e.currentTarget));
 $('copyCmd').addEventListener('click', (e) => copy($('cmdOut').textContent, e.currentTarget));
+
+// 配色风格切换
+document.querySelectorAll('#stylePills .pill').forEach(p => p.addEventListener('click', () => {
+  document.querySelectorAll('#stylePills .pill').forEach(x => x.classList.toggle('active', x === p));
+  state.style = p.dataset.style;
+  updateGradientCfg();
+  renderAll();
+}));
+
+// 渐变方案切换
+document.querySelectorAll('#gradPills .pill').forEach(p => p.addEventListener('click', () => {
+  document.querySelectorAll('#gradPills .pill').forEach(x => x.classList.toggle('active', x === p));
+  state.gradPreset = p.dataset.grad;
+  updateGradientCfg();
+  renderAll();
+}));
+$('gradStart').addEventListener('input', () => { state.gradStart = $('gradStart').value; renderAll(); });
+$('gradEnd').addEventListener('input', () => { state.gradEnd = $('gradEnd').value; renderAll(); });
+function updateGradientCfg() {
+  const show = state.style === 'gradient';
+  $('gradientCfg').style.display = show ? '' : 'none';
+  $('gradCustom').style.display = (show && state.gradPreset === 'custom') ? '' : 'none';
+}
+
+updateGradientCfg();
 renderAll();
 </script>
 </body>
