@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cc-go-statusline · 配置器</title>
+<style>
+  :root {
+    --bg:#08080f;
+    --panel:#0f0f1a;
+    --surface:rgba(255,255,255,0.04);
+    --border:rgba(157,123,255,0.16);
+    --border-hi:rgba(157,123,255,0.42);
+    --accent:#9d7bff;
+    --cyan:#22d3ee;
+    --fg:#e8e8f2;
+    --muted:#9a9ab0;
+    --dim:#5c5c74;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { color-scheme:dark; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(157,123,255,0.10), transparent 60%),
+      linear-gradient(rgba(140,140,200,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140,140,200,0.045) 1px, transparent 1px),
+      var(--bg);
+    background-size:100% 100%, 44px 44px, 44px 44px;
+    color:var(--fg);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+  }
+  .page { width:100%; max-width:1360px; padding:0 28px; display:flex; flex-direction:column; min-height:100vh; }
+
+  /* ===== 头部（紧凑） ===== */
+  header { text-align:center; padding:28px 0 22px; }
+  .logo {
+    display:inline-flex; align-items:center; gap:9px;
+    font-family:"Cascadia Mono","Consolas",monospace; font-size:12px; color:var(--muted);
+    padding:5px 13px; border:1px solid var(--border); border-radius:999px;
+    background:var(--surface); margin-bottom:12px;
+  }
+  .logo .dot { width:7px; height:7px; border-radius:50%; background:var(--cyan);
+    box-shadow:0 0 10px var(--cyan); }
+  h1 {
+    font-size:29px; font-weight:700; letter-spacing:-0.5px; line-height:1.15;
+    background:linear-gradient(90deg,#c4b5fd,#93c5fd,#c4b5fd);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 60px rgba(157,123,255,0.20);
+  }
+  .sub { color:var(--muted); font-size:13px; margin-top:9px; }
+
+  /* ===== 双栏 ===== */
+  .layout { flex:1; display:flex; gap:22px; align-items:flex-start; }
+  .left  { flex:1.15; min-width:0; display:flex; flex-direction:column; gap:14px; }
+  .right { flex:1;   min-width:0; display:flex; flex-direction:column; gap:14px; }
+
+  /* ===== 终端 ===== */
+  .terminal {
+    position:relative; border-radius:13px; overflow:hidden;
+    border:1px solid var(--border-hi);
+    box-shadow:0 0 0 1px rgba(157,123,255,0.06), 0 16px 44px rgba(0,0,0,0.5),
+               0 0 30px rgba(157,123,255,0.10);
+    display:flex; flex-direction:column;
+  }
+  .terminal::before {
+    content:""; position:absolute; top:0; left:0; right:0; height:1px;
+    background:linear-gradient(90deg, transparent, var(--accent), var(--cyan), transparent);
+    opacity:.6;
+  }
+  .titlebar { display:flex; align-items:center; gap:7px; padding:9px 13px; user-select:none; }
+  .titlebar .dot { width:11px; height:11px; border-radius:50%; }
+  .titlebar .tt { flex:1; text-align:center; font-size:11px; font-family:"Cascadia Mono","Consolas",monospace; }
+  .tbody {
+    display:flex; flex-direction:column; padding:13px 17px 0;
+    font-family:"Cascadia Mono","Consolas","Sarasa Mono SC",monospace;
+    min-height:225px;
+  }
+  .tcontent { flex:1; font-size:13px; line-height:1.9; }
+  .welcome { opacity:.5; }
+  .input-line { display:flex; gap:8px; margin-top:4px; }
+  .input-line .arrow { opacity:.5; }
+  .statusline {
+    font-size:12px; line-height:1.5; padding:10px 0 14px; margin-top:6px;
+    white-space:nowrap; overflow-x:auto; border-top:1px solid transparent;
+  }
+  .statusline::-webkit-scrollbar { height:0; }
+
+  .terminal.dark .titlebar { background:rgba(20,20,32,0.9); }
+  .terminal.dark .titlebar .tt { color:#9a9ab0; }
+  .terminal.dark .tbody { background:#0d0d17; color:#c8c8d8; }
+  .terminal.dark .statusline { border-top-color:rgba(157,123,255,0.12); }
+
+  .terminal.light .titlebar { background:#eceae4; }
+  .terminal.light .titlebar .tt { color:#6a655e; }
+  .terminal.light .tbody { background:#ffffff; color:#3a3a3a; }
+  .terminal.light .statusline { border-top-color:#eeeae3; }
+
+  /* ===== 配置面板（右栏） ===== */
+  .config { padding:18px 20px; border-radius:13px; background:var(--panel); border:1px solid var(--border); }
+  .cfg-block + .cfg-block { margin-top:18px; padding-top:18px; border-top:1px solid var(--border); }
+  .cfg-label { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:11px; display:block; }
+  .statusline-editor {
+    display:flex; flex-wrap:wrap; align-items:center; gap:7px;
+    padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    font-family:"Cascadia Mono","Consolas",monospace; font-size:12px; min-height:54px;
+  }
+  .statusline-editor .sep { color:var(--dim); user-select:none; }
+  .statusline-editor .seg {
+    cursor:grab; padding:5px 8px; border-radius:7px; user-select:none; white-space:nowrap;
+    background:rgba(157,123,255,0.07); border:1px solid rgba(157,123,255,0.18);
+    transition:background .15s, border-color .15s, opacity .15s;
+  }
+  .statusline-editor .seg:hover {
+    background:rgba(157,123,255,0.18); border-color:var(--accent);
+  }
+  .statusline-editor .seg.off { opacity:.32; filter:grayscale(1); text-decoration:line-through; }
+  .statusline-editor .seg.dragging { opacity:.35; }
+  .statusline-editor .seg.drag-over { background:rgba(157,123,255,0.2); border-color:var(--accent); }
+  .statusline-editor .seg { position:relative; }
+  .statusline-editor .seg .x {
+    position:absolute; top:-7px; right:-7px; width:16px; height:16px; border-radius:50%;
+    background:#ff5f56; color:#fff; font-size:12px; line-height:15px; text-align:center;
+    cursor:pointer; opacity:0; transition:opacity .15s; font-family:"Segoe UI",sans-serif;
+    box-shadow:0 2px 6px rgba(0,0,0,0.45);
+  }
+  .statusline-editor .seg:hover .x { opacity:1; }
+  .statusline-editor .empty-hint { color:var(--dim); font-size:12px; }
+  .add-row { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:10px; }
+  .add-row:empty { display:none; }
+  .add-label { font-size:11px; color:var(--dim); }
+  .add-pill {
+    padding:4px 10px; border-radius:999px; font-size:11px; cursor:pointer;
+    border:1px dashed var(--border-hi); color:var(--muted); background:transparent;
+    transition:all .15s; font-family:"Segoe UI",sans-serif;
+  }
+  .add-pill:hover { border-color:var(--accent); color:var(--fg); background:rgba(157,123,255,0.1); }
+
+  .pills { display:flex; gap:7px; flex-wrap:wrap; }
+  .pill {
+    padding:5px 12px; border-radius:999px; cursor:pointer; font-size:12px;
+    font-family:"Cascadia Mono","Consolas",monospace;
+    border:1px solid var(--border); color:var(--muted); background:transparent; transition:all .18s;
+  }
+  .pill:hover { border-color:var(--border-hi); color:var(--fg); }
+  .pill.active {
+    background:linear-gradient(135deg, rgba(157,123,255,0.25), rgba(34,211,238,0.18));
+    border-color:var(--accent); color:#fff;
+    box-shadow:0 0 14px rgba(157,123,255,0.25);
+  }
+
+  /* ===== 生成 + 输出（右栏） ===== */
+  .gen-btn {
+    width:100%; padding:13px 0; font-size:14px; font-weight:600; cursor:pointer;
+    border:none; border-radius:11px; color:#0a0a12;
+    background:linear-gradient(90deg, var(--accent), #7dd3fc);
+    box-shadow:0 8px 28px rgba(157,123,255,0.35); transition:all .18s;
+  }
+  .gen-btn:hover { filter:brightness(1.06); box-shadow:0 10px 34px rgba(157,123,255,0.5); }
+  .out { display:flex; flex-direction:column; gap:12px; }
+  .out .row { display:flex; align-items:stretch; gap:8px; }
+  .out .row .k { font-size:12px; color:var(--muted); width:72px; flex-shrink:0; display:flex; align-items:center; }
+  .out pre {
+    flex:1; min-width:0; background:var(--panel); border:1px solid var(--border); border-radius:9px;
+    padding:11px 13px; font-size:12px; overflow-x:auto; white-space:nowrap;
+    font-family:"Cascadia Mono","Consolas",monospace; color:var(--fg);
+    display:flex; align-items:center;
+  }
+  #jsonOut { white-space:normal; word-break:break-all; display:block; }
+  .out pre::-webkit-scrollbar { height:5px; }
+  .out pre::-webkit-scrollbar-thumb { background:var(--border-hi); border-radius:3px; }
+  .out pre::-webkit-scrollbar-track { background:transparent; }
+  .copy {
+    background:var(--surface); color:#c4b5fd; border:1px solid var(--border); border-radius:8px;
+    padding:7px 13px; font-size:12px; cursor:pointer; flex-shrink:0; transition:all .18s;
+  }
+  .copy:hover { border-color:var(--border-hi); background:rgba(157,123,255,0.10); }
+  .copy.ok { background:rgba(52,211,153,0.15); color:#6ee7b7; border-color:rgba(52,211,153,0.4); }
+  .hint { font-size:11px; color:var(--dim); line-height:1.6; text-align:center; }
+  .hint code { color:#93c5fd; }
+  footer { text-align:center; padding:22px 0 30px; color:var(--dim); font-size:11px; margin-top:auto;
+    font-family:"Cascadia Mono","Consolas",monospace; letter-spacing:.3px; }
+
+  /* 窄屏：单栏回退 */
+  @media (max-width: 880px) {
+    .layout { flex-direction:column; }
+    .left, .right { flex:none; width:100%; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="logo"><span class="dot"></span>cc-go-statusline · 配置器</div>
+      <h1>定制你的 Claude Code 状态栏</h1>
+      <div class="sub">点击片段切换字段、拖动排序、实时预览 —— 点「生成配置」，复制命令到终端执行即可生效</div>
+    </header>
+
+    <div class="layout">
+      <!-- 左：终端预览 -->
+      <div class="left">
+        <div class="terminal dark">
+          <div class="titlebar">
+            <span class="dot" style="background:#ff5f56"></span>
+            <span class="dot" style="background:#ffbd2e"></span>
+            <span class="dot" style="background:#27c93f"></span>
+            <span class="tt">PowerShell · dark-ansi</span>
+          </div>
+          <div class="tbody">
+            <div class="tcontent"><div class="welcome">✻ Welcome to Claude Code!</div></div>
+            <div class="input-line"><span class="arrow">›</span></div>
+            <div class="statusline" id="statusline-dark"></div>
+          </div>
+        </div>
+        <div class="terminal light">
+          <div class="titlebar">
+            <span class="dot" style="background:#ff5f56"></span>
+            <span class="dot" style="background:#ffbd2e"></span>
+            <span class="dot" style="background:#27c93f"></span>
+            <span class="tt">PowerShell · light-ansi</span>
+          </div>
+          <div class="tbody">
+            <div class="tcontent"><div class="welcome">✻ Welcome to Claude Code!</div></div>
+            <div class="input-line"><span class="arrow">›</span></div>
+            <div class="statusline" id="statusline-light"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右：配置 + 生成 + 输出 -->
+      <div class="right">
+        <div class="config">
+          <div class="cfg-block">
+            <span class="cfg-label">字段 · 点击切值 / 拖动排序 / 悬停 × 移除</span>
+            <div class="statusline-editor" id="editorEl"></div>
+            <div class="add-row" id="addRow"></div>
+          </div>
+        </div>
+
+        <button class="gen-btn" id="genBtn">生成配置</button>
+
+        <div class="out">
+          <div class="row">
+            <span class="k">config.json</span>
+            <pre id="jsonOut"></pre>
+            <button class="copy" id="copyJson">复制</button>
+          </div>
+          <div class="row">
+            <span class="k">执行命令</span>
+            <pre id="cmdOut"></pre>
+            <button class="copy" id="copyCmd">复制</button>
+          </div>
+        </div>
+        <div class="hint">配色自动跟随 Claude Code 的 <code>theme</code>，无需配置</div>
+      </div>
+    </div>
+
+    <footer>cc-go-statusline · MIT License</footer>
+  </div>
+
+<script>
+const FIELDS = [
+  { id:'dir',     label:'目录' },
+  { id:'model',   label:'模型' },
+  { id:'effort',  label:'思考强度' },
+  { id:'context', label:'上下文' },
+  { id:'quota',   label:'Go 额度' },
+  { id:'branch',  label:'git 分支' },
+];
+
+const PALETTES = {
+  dark: {
+    model:'#af5fd7', dir:'#5fd7ff', sep:'#585858', go:'#888888',
+    goLab:'#ff87d7', goVal:'#5fd700', branch:'#87d787',
+    ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
+    effort:{ low:'#8a8a8a', medium:'#ffd787', high:'#ffaf00', xhigh:'#ff8700', max:'#ff0000' },
+  },
+  light: {
+    model:'#5f00af', dir:'#005faf', sep:'#6c6c6c', go:'#555555',
+    goLab:'#af005f', goVal:'#005f00', branch:'#00875f',
+    ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
+    effort:{ low:'#444444', medium:'#875f00', high:'#af5f00', xhigh:'#af5f5f', max:'#870000' },
+  },
+};
+
+const state = {
+  order: FIELDS.map(f => f.id),
+  enabled: Object.fromEntries(FIELDS.map(f => [f.id, true])),
+  effort: 'low',
+  dirMode: 'root',
+};
+
+const $ = (id) => document.getElementById(id);
+const editorEl = $('editorEl');
+const EFFORT_CYCLE = ['low','medium','high','xhigh','max'];
+
+function makeSeg(id) {
+  const f = FIELDS.find(x => x.id === id);
+  const seg = document.createElement('span');
+  seg.className = 'seg';
+  seg.draggable = true;
+  seg.dataset.id = id;
+  seg.tabIndex = 0;
+  seg.setAttribute('role', 'button');
+  const hint = id === 'effort' ? '点击切换强度' : id === 'dir' ? '点击切换项目根/子目录' : '点击移除';
+  seg.title = f.label + '（' + hint + ' · 拖动排序）';
+  seg.innerHTML = renderField(id, 'dark');
+  // 悬停 × 移除
+  const x = document.createElement('span');
+  x.className = 'x';
+  x.textContent = '×';
+  x.title = '移除';
+  x.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.enabled[id] = false;
+    renderAll();
+  });
+  seg.appendChild(x);
+  let dragging = false;
+  seg.addEventListener('dragstart', (e) => {
+    dragging = true;
+    e.dataTransfer.setData('text/plain', id);
+    seg.classList.add('dragging');
+  });
+  seg.addEventListener('dragend', () => { seg.classList.remove('dragging'); setTimeout(() => dragging = false, 60); });
+  seg.addEventListener('click', () => {
+    if (dragging) return;
+    if (id === 'effort') {
+      const cur = EFFORT_CYCLE.indexOf(state.effort);
+      state.effort = EFFORT_CYCLE[(cur + 1) % EFFORT_CYCLE.length];
+    } else if (id === 'dir') {
+      state.dirMode = state.dirMode === 'root' ? 'sub' : 'root';
+    } else {
+      state.enabled[id] = false;
+    }
+    renderAll();
+  });
+  seg.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seg.click(); }
+  });
+  seg.addEventListener('dragover', (e) => { e.preventDefault(); seg.classList.add('drag-over'); });
+  seg.addEventListener('dragleave', () => seg.classList.remove('drag-over'));
+  seg.addEventListener('drop', (e) => {
+    e.preventDefault(); seg.classList.remove('drag-over');
+    const fromId = e.dataTransfer.getData('text/plain');
+    const from = state.order.indexOf(fromId);
+    const to = state.order.indexOf(id);
+    if (from < 0 || to < 0 || from === to) return;
+    // FLIP 动画：先记录所有片段的旧位置
+    const oldPos = new Map();
+    editorEl.querySelectorAll('.seg').forEach(s => oldPos.set(s.dataset.id, s.getBoundingClientRect()));
+    const [moved] = state.order.splice(from, 1);
+    state.order.splice(to, 0, moved);
+    renderAll();
+    // 重排后：从旧位置平滑滑到新位置（让位动画）
+    editorEl.querySelectorAll('.seg').forEach(s => {
+      const old = oldPos.get(s.dataset.id);
+      if (!old) return;
+      const now = s.getBoundingClientRect();
+      const dx = old.left - now.left;
+      const dy = old.top - now.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      s.style.transition = 'none';
+      s.style.transform = `translate(${dx}px,${dy}px)`;
+      void s.offsetHeight;  // 强制 reflow，确保初始偏移被应用
+      s.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+      s.style.transform = '';
+      const cleanup = () => { s.style.transition = ''; s.style.transform = ''; };
+      s.addEventListener('transitionend', cleanup, { once: true });
+      setTimeout(cleanup, 320);  // 兜底：确保 transition 一定被清掉
+    });
+  });
+  return seg;
+}
+
+function renderEditor() {
+  editorEl.innerHTML = '';
+  const active = state.order.filter(id => state.enabled[id]);
+  if (!active.length) {
+    const empty = document.createElement('span');
+    empty.className = 'empty-hint';
+    empty.textContent = '全部隐藏了 —— 从下方点选添加';
+    editorEl.appendChild(empty);
+  }
+  active.forEach((id, i) => {
+    if (i > 0) {
+      const sep = document.createElement('span');
+      sep.className = 'sep';
+      sep.textContent = '│';
+      editorEl.appendChild(sep);
+    }
+    editorEl.appendChild(makeSeg(id));
+  });
+  // 未选区：被移除的字段，点击加回
+  const addRow = $('addRow');
+  addRow.innerHTML = '';
+  const inactive = state.order.filter(id => !state.enabled[id]);
+  if (inactive.length) {
+    const lbl = document.createElement('span');
+    lbl.className = 'add-label';
+    lbl.textContent = '未选：';
+    addRow.appendChild(lbl);
+    inactive.forEach(id => {
+      const f = FIELDS.find(x => x.id === id);
+      const pill = document.createElement('span');
+      pill.className = 'add-pill';
+      pill.textContent = '+' + f.label;
+      pill.title = '点击添加';
+      pill.tabIndex = 0;
+      const add = () => { state.enabled[id] = true; renderAll(); };
+      pill.addEventListener('click', add);
+      pill.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(); }
+      });
+      addRow.appendChild(pill);
+    });
+  }
+}
+
+function renderAll() { renderEditor(); renderPreview(); renderOutput(); }
+
+function span(color, text, bold) {
+  return `<span style="color:${color}${bold?';font-weight:700':''}">${text}</span>`;
+}
+function renderField(name, theme) {
+  const P = PALETTES[theme];
+  const levelColor = (pct) => pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
+  switch (name) {
+    case 'dir':
+      return span(P.dir, state.dirMode === 'sub' ? '~/src/pages' : 'project');
+    case 'model': return span(P.model, 'deepseek-v4.1-flash', true);
+    case 'effort': return span(P.effort[state.effort], state.effort);
+    case 'context': return span(levelColor(37), '37%');
+    case 'quota':
+      return `<span style="color:${P.go}">go</span> ` +
+        span(P.goLab,'5h') + ' ' + span(levelColor(2),'2%') + ` <span style="color:${P.sep}">·</span> ` +
+        span(P.goLab,'7d') + ' ' + span(levelColor(9),'9%') + ` <span style="color:${P.sep}">·</span> ` +
+        span(P.goLab,'30d') + ' ' + span(levelColor(4),'4%');
+    case 'branch': return span(P.branch, '⎇ master');
+  }
+  return '';
+}
+function renderStatusline(theme) {
+  const segs = [];
+  for (let i = 0; i < state.order.length; i++) {
+    const name = state.order[i];
+    if (!state.enabled[name]) continue;
+    if (name === 'model' && state.order[i+1] === 'effort' && state.enabled['effort']) {
+      segs.push(renderField('model', theme) + ' ' + renderField('effort', theme));
+      i++;
+      continue;
+    }
+    segs.push(renderField(name, theme));
+  }
+  const sep = `<span style="color:${PALETTES[theme].sep}">│</span>`;
+  $('statusline-' + theme).innerHTML = segs.join(' ' + sep + ' ');
+}
+function renderPreview() { renderStatusline('dark'); renderStatusline('light'); }
+
+function buildConfig() {
+  return { segments: state.order.filter(id => state.enabled[id]) };
+}
+function renderOutput() {
+  const json = JSON.stringify(buildConfig());
+  $('jsonOut').textContent = json;
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  $('cmdOut').textContent = `cc-go-statusline set '${b64}'`;
+}
+function copy(text, btn) {
+  const done = () => { btn.textContent = '已复制 ✓'; btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('ok'); }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+  } else fallback();
+  function fallback() {
+    const ta = document.createElement('textarea'); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+}
+
+$('genBtn').addEventListener('click', renderOutput);
+$('copyJson').addEventListener('click', (e) => copy($('jsonOut').textContent, e.currentTarget));
+$('copyCmd').addEventListener('click', (e) => copy($('cmdOut').textContent, e.currentTarget));
+renderAll();
+</script>
+</body>
+</html>

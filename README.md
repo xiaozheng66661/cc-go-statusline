@@ -9,6 +9,7 @@ omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ go 5h 2
 - 🟦 目录 · 🟪 模型 · 🟨 思考强度 · 🟩 上下文百分比（绿/黄/红随占用变色）· 🟪 Go 额度（5h/7d/30d）· 🟩 git 分支
 
 > 🖥️ 浏览器打开 [docs/preview.html](docs/preview.html) 看真实终端渲染效果（含颜色）。
+> 🎛️ 想自己选配，打开 [docs/configurator.html](docs/configurator.html) —— 可视化勾选字段、拖排序、选配色，生成一句命令直接落地。
 
 > 为什么是它？市面上 ccstatusline / ccsp / bouob 都是围绕 Claude 官方订阅做的（官方 rate limit、官方 cost），
 > **没有一个支持 OpenCode Go 的额度**。这个包直接用官方接口拉 Go 的 5h / 周 / 月额度，和
