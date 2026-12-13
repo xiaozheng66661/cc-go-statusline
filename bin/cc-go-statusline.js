@@ -527,7 +527,7 @@ function segQuota() {
   add('5h', get(u, 'rolling'));
   add('7d', get(u, 'weekly'));
   add('30d', get(u, 'monthly'));
-  return parts.length ? paint(DIM, 'go ') + parts.join(DOT) : null;
+  return parts.length ? parts.join(DOT) : null;
 }
 
 function segBranch(data) {
