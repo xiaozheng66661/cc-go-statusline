@@ -158,15 +158,8 @@
     border-radius:7px; background:transparent; cursor:pointer;
   }
 
-  /* ===== 生成 + 输出（右栏） ===== */
-  .gen-btn {
-    width:100%; padding:13px 0; font-size:14px; font-weight:600; cursor:pointer;
-    border:none; border-radius:11px; color:#0a0a12;
-    background:linear-gradient(90deg, var(--accent), #7dd3fc);
-    box-shadow:0 8px 28px rgba(157,123,255,0.35); transition:all .18s;
-  }
-  .gen-btn:hover { filter:brightness(1.06); box-shadow:0 10px 34px rgba(157,123,255,0.5); }
-  .out { display:flex; flex-direction:column; gap:12px; }
+  /* ===== 输出（右栏，实时生成） ===== */
+  .out { display:flex; flex-direction:column; gap:12px; margin-top:14px; }
   .out .row { display:flex; align-items:stretch; gap:8px; }
   .out .row .k { font-size:12px; color:var(--muted); width:72px; flex-shrink:0; display:flex; align-items:center; }
   .out pre {
@@ -202,7 +195,7 @@
     <header>
       <div class="logo"><span class="dot"></span>cc-go-statusline · 配置器</div>
       <h1>定制你的 Claude Code 状态栏</h1>
-      <div class="sub">点击片段切换字段、拖动排序、实时预览 —— 点「生成配置」，复制命令到终端执行即可生效</div>
+      <div class="sub">点击片段切换字段、拖动排序，下面配置和命令实时生成 —— 复制命令到终端执行即可生效</div>
     </header>
 
     <div class="layout">
@@ -236,7 +229,7 @@
         </div>
       </div>
 
-      <!-- 右：配置 + 生成 + 输出 -->
+      <!-- 右：配置 + 输出（实时生成） -->
       <div class="right">
         <div class="config">
           <div class="cfg-block">
@@ -267,8 +260,6 @@
             </div>
           </div>
         </div>
-
-        <button class="gen-btn" id="genBtn">生成配置</button>
 
         <div class="out">
           <div class="row">
@@ -576,7 +567,6 @@ function copy(text, btn) {
   }
 }
 
-$('genBtn').addEventListener('click', renderOutput);
 $('copyJson').addEventListener('click', (e) => copy($('jsonOut').textContent, e.currentTarget));
 $('copyCmd').addEventListener('click', (e) => copy($('cmdOut').textContent, e.currentTarget));
 
