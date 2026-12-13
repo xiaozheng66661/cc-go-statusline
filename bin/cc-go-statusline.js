@@ -84,19 +84,169 @@ function getToken() {
   } catch (e) { return null; }
 }
 
-// ---------- 配色（跟随 Claude Code theme） ----------
+// ---------- 配色（三层：style 预设 → palette 命名色覆盖 → 渐变/明暗） ----------
 const PALETTES = {
-  dark: {
-    model: 141, dir: 81, goLab: 213, branch: 114, sep: 240,
-    ctxLow: 76, ctxMid: 220, ctxHigh: 196,
-    effLow: 245, effMedium: 222, effHigh: 214, effXhigh: 208, effMax: 196,
+  // 信息色（目录/模型/额度/分支）统一一个色系，用明度/色相分主次；
+  // 状态色（上下文%/额度%/思考强度）只用 绿→黄→红。
+  mono: {
+    dark: {
+      model:'#af5fd7', dir:'#87afff', goLab:'#8787d7', branch:'#8787d7', sep:'#585858',
+      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
+      effLow:'#8a8a8a', effMedium:'#ffd787', effHigh:'#ffaf00', effXhigh:'#ff8700', effMax:'#ff0000',
+    },
+    light: {
+      model:'#5f00af', dir:'#005faf', goLab:'#5f5faf', branch:'#5f5faf', sep:'#6c6c6c',
+      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
+      effLow:'#444444', effMedium:'#875f00', effHigh:'#af5f00', effXhigh:'#af5f5f', effMax:'#870000',
+    },
   },
-  light: {
-    model: 54, dir: 25, goLab: 125, branch: 29, sep: 242,
-    ctxLow: 22, ctxMid: 94, ctxHigh: 124,
-    effLow: 238, effMedium: 94, effHigh: 130, effXhigh: 131, effMax: 88,
+  gradient: {
+    dark: {
+      model:'#87afff', dir:'#5fd7ff', goLab:'#af5fd7', branch:'#d787d7', sep:'#585858',
+      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
+      effLow:'#8a8a8a', effMedium:'#ffd787', effHigh:'#ffaf00', effXhigh:'#ff8700', effMax:'#ff0000',
+    },
+    light: {
+      model:'#5f5faf', dir:'#005faf', goLab:'#5f00af', branch:'#af005f', sep:'#6c6c6c',
+      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
+      effLow:'#444444', effMedium:'#875f00', effHigh:'#af5f00', effXhigh:'#af5f5f', effMax:'#870000',
+    },
+  },
+  colorful: {
+    dark: {
+      model:'#af5fd7', dir:'#5fd7ff', goLab:'#ff87d7', branch:'#87d787', sep:'#585858',
+      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
+      effLow:'#8a8a8a', effMedium:'#ffd787', effHigh:'#ffaf00', effXhigh:'#ff8700', effMax:'#ff0000',
+    },
+    light: {
+      model:'#5f00af', dir:'#005faf', goLab:'#af005f', branch:'#00875f', sep:'#6c6c6c',
+      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
+      effLow:'#444444', effMedium:'#875f00', effHigh:'#af5f00', effXhigh:'#af5f5f', effMax:'#870000',
+    },
   },
 };
+
+// ---------- 颜色工具：hex 转换 / 明暗派生 / 渐变插值 ----------
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(r, g, b) {
+  const c = (v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0');
+  return '#' + c(r) + c(g) + c(b);
+}
+function hexToHsl(hex) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return [0, 0, 0];
+  const [r, g, b] = rgb.map(v => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return [h, s * 100, l * 100];
+}
+function hslToHex(h, s, l) {
+  h /= 360; s /= 100; l /= 100;
+  const f = (p, q, t) => {
+    if (t < 0) t += 1; if (t > 1) t -= 1;
+    if (t < 1/6) return p + (q - p) * 6 * t;
+    if (t < 1/2) return q;
+    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+    return p;
+  };
+  let r, g, b;
+  if (s === 0) { r = g = b = l; }
+  else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = f(p, q, h + 1/3); g = f(p, q, h); b = f(p, q, h - 1/3);
+  }
+  return rgbToHex(r * 255, g * 255, b * 255);
+}
+// darken/lighten：在 HSL 空间沿明度轴移动 percent%（dir -1=变暗 +1=变亮）
+function shade(hex, percent, dir) {
+  const [h, s, l] = hexToHsl(hex);
+  const nl = dir < 0 ? l * (1 - percent / 100) : l + (100 - l) * (percent / 100);
+  return hslToHex(h, s, nl);
+}
+
+// 解析颜色值：数字(256色) / '#hex' / 'darken|lighten(#hex,n)' / 'linear-gradient(#a,#b)' / {gradient:[...]}
+function parseColor(v) {
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (/^#?[0-9a-f]{6}$/i.test(s)) return (s[0] === '#' ? s : '#' + s);
+    let m = /^(darken|lighten)\(\s*(#[0-9a-f]{6})\s*,\s*(\d+)\s*\)$/i.exec(s);
+    if (m) return shade(m[2], parseInt(m[3], 10), m[1].toLowerCase() === 'darken' ? -1 : 1);
+    m = /^linear-gradient\(\s*(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)$/i.exec(s);
+    if (m) return { gradient: [m[1], m[2]] };
+    return null;
+  }
+  if (v && typeof v === 'object' && Array.isArray(v.gradient) && v.gradient.length >= 2) return v;
+  return null;
+}
+
+// ANSI 输出：数字→256色，hex→truecolor(24-bit)
+function colorCode(v) {
+  if (typeof v === 'number') return `\x1b[38;5;${v}m`;
+  if (typeof v === 'string') {
+    const rgb = hexToRgb(v);
+    return rgb ? `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m` : '';
+  }
+  return '';
+}
+// 渲染：支持渐变（逐字符插值）与加粗
+function paintColor(v, text, bold) {
+  if (text === null || text === undefined) return null;
+  const pre = bold ? BOLD : '';
+  if (v && typeof v === 'object' && v.gradient) return pre + gradientText(v.gradient, text);
+  return pre + colorCode(v) + text + RESET;
+}
+function gradientText(stops, text) {
+  const a = hexToRgb(stops[0]), b = hexToRgb(stops[stops.length - 1]);
+  if (!a || !b) return text + RESET;
+  const n = text.length;
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const t = n <= 1 ? 0 : i / (n - 1);
+    const r = Math.round(a[0] + (b[0] - a[0]) * t);
+    const g = Math.round(a[1] + (b[1] - a[1]) * t);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+    out += `\x1b[38;2;${r};${g};${bl}m` + text[i];
+  }
+  return out + RESET;
+}
+
+// 整行渐变预设（style=gradient 时整行使用）
+const GRADIENT_PRESETS = {
+  rainbow: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#5856d6'],
+  violet:  ['#7c3aed', '#3b82f6'],
+  sunset:  ['#f97316', '#ec4899', '#8b5cf6'],
+  aurora:  ['#10b981', '#06b6d4', '#8b5cf6'],
+};
+function stripAnsi(s) { return String(s).replace(/\x1b\[[0-9;]*m/g, ''); }
+// 读取渐变 stops：config.gradient 数组 / 预设名，仅在 style=gradient 时生效
+function getGradientStops() {
+  const cfg = readConfig();
+  if (!cfg || cfg.style !== 'gradient') return null;
+  const g = cfg.gradient;
+  if (Array.isArray(g)) {
+    const hex = g.map(v => (typeof v === 'string' ? v.trim() : ''))
+      .filter(v => /^#[0-9a-f]{6}$/i.test(v));
+    if (hex.length >= 2) return hex;
+  } else if (typeof g === 'string' && GRADIENT_PRESETS[g.toLowerCase()]) {
+    return GRADIENT_PRESETS[g.toLowerCase()];
+  }
+  return GRADIENT_PRESETS.violet;  // 默认紫→蓝
+}
 
 function detectTheme() {
   // 1. config.json 手动覆盖
@@ -117,16 +267,45 @@ function detectTheme() {
   return 'dark'; // auto / 无 theme → 默认暗色
 }
 
-const P = PALETTES[detectTheme()] || PALETTES.dark;
+function detectStyle() {
+  const cfg = readConfig();
+  if (cfg && PALETTES[cfg.style]) return cfg.style;
+  return 'mono';
+}
 
-const MODEL  = c256(P.model);
-const DIR    = c256(P.dir);
-const GO_LAB = c256(P.goLab);
-const BRANCH = c256(P.branch);
-const SEPC   = c256(P.sep);
+// palette 命名色覆盖（用户字段名 → 内部 key）
+const PALETTE_KEYMAP = {
+  dir: 'dir', model: 'model', branch: 'branch', quota: 'goLab', goLab: 'goLab', sep: 'sep',
+  context_low: 'ctxLow', context_mid: 'ctxMid', context_high: 'ctxHigh',
+  effort_low: 'effLow', effort_medium: 'effMedium', effort_high: 'effHigh',
+  effort_xhigh: 'effXhigh', effort_max: 'effMax',
+};
+function resolvePalette() {
+  const cfg = readConfig();
+  const base = (PALETTES[detectStyle()] || PALETTES.mono)[detectTheme()] || PALETTES.mono.dark;
+  const P = Object.assign({}, base);
+  if (cfg && cfg.palette && typeof cfg.palette === 'object') {
+    for (const [k, v] of Object.entries(cfg.palette)) {
+      const target = PALETTE_KEYMAP[k] || k;
+      if (target in P) {
+        const parsed = parseColor(v);
+        if (parsed !== null) P[target] = parsed;
+      }
+    }
+  }
+  return P;
+}
 
-const SEP = ' ' + DIM + SEPC + '│' + RESET + ' ';
-const DOT = DIM + SEPC + '·' + RESET + ' ';
+const P = resolvePalette();
+
+const MODEL  = P.model;
+const DIR    = P.dir;
+const GO_LAB = P.goLab;
+const BRANCH = P.branch;
+const SEPC   = P.sep;
+
+const SEP = ' ' + DIM + colorCode(SEPC) + '│' + RESET + ' ';
+const DOT = DIM + colorCode(SEPC) + '·' + RESET + ' ';
 
 // ---------- Go 额度缓存 ----------
 function readCache() {
@@ -181,13 +360,12 @@ function paint(code, text) {
 }
 
 function levelColor(pct) {
-  const n = pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
-  return c256(n);
+  return pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
 }
 
 function effortColor(level) {
   const map = { low: P.effLow, medium: P.effMedium, high: P.effHigh, xhigh: P.effXhigh, max: P.effMax };
-  return c256(map[level] || P.effMedium);
+  return map[level] || P.effMedium;
 }
 
 function getCwd(data) {
@@ -209,24 +387,24 @@ function segDir(data) {
   const base = (p) => norm(p).split('/').pop() || p;
 
   if (proj && norm(cwd) === norm(proj)) {
-    return paint(DIR, base(proj));                          // 项目根 → 项目名
+    return paintColor(DIR, base(proj));                        // 项目根 → 项目名
   }
   if (proj && norm(cwd).startsWith(norm(proj) + '/')) {
     const rel = norm(cwd).slice(norm(proj).length + 1);
-    return paint(DIR, '~/' + truncate(rel, 24));            // 子目录 → ~/相对路径
+    return paintColor(DIR, '~/' + truncate(rel, 24));          // 子目录 → ~/相对路径
   }
-  return paint(DIR, base(cwd));                             // 项目外 → basename
+  return paintColor(DIR, base(cwd));                           // 项目外 → basename
 }
 
 function segModel(data) {
   const model = isStr(get(get(data, 'model'), 'display_name')) ||
                 isStr(get(get(data, 'model'), 'id'));
-  return model ? paint(BOLD + MODEL, model) : null;
+  return model ? paintColor(MODEL, model, true) : null;
 }
 
 function segEffort(data) {
   const effort = isStr(get(get(data, 'effort'), 'level'));
-  return effort ? paint(effortColor(effort), effort) : null;
+  return effort ? paintColor(effortColor(effort), effort) : null;
 }
 
 function segContext(data) {
@@ -239,7 +417,7 @@ function segContext(data) {
   }
   if (pct === null) return null;
   pct = Math.max(0, Math.min(100, pct));
-  return levelColor(pct) + Math.round(pct) + '%' + RESET;
+  return paintColor(levelColor(pct), Math.round(pct) + '%');
 }
 
 function segQuota() {
@@ -253,7 +431,7 @@ function segQuota() {
     const p = isNum(get(win, 'percent')) ?? parseFloat(get(win, 'percent'));
     if (p === null || !isFinite(p)) return;
     const pct = Math.max(0, Math.min(100, p));
-    parts.push(GO_LAB + label + RESET + ' ' + levelColor(pct) + Math.round(pct) + '%' + RESET);
+    parts.push(paintColor(GO_LAB, label) + ' ' + paintColor(levelColor(pct), Math.round(pct) + '%'));
   };
   add('5h', get(u, 'rolling'));
   add('7d', get(u, 'weekly'));
@@ -269,7 +447,7 @@ function segBranch(data) {
       encoding: 'utf8', timeout: 1500, windowsHide: true,
     });
     const branch = (r.status === 0 && r.stdout) ? r.stdout.trim() : null;
-    return branch ? paint(BRANCH, '\u2387 ' + branch) : null;
+    return branch ? paintColor(BRANCH, '\u2387 ' + branch) : null;
   } catch (e) { return null; }
 }
 
@@ -329,7 +507,16 @@ async function main() {
     if (out) segs.push(out);
   }
 
-  if (segs.length) process.stdout.write(segs.join(SEP));
+  if (segs.length) {
+    const stops = getGradientStops();
+    if (stops) {
+      // 整行渐变：拼纯文本，从左到右逐字符插值（含分隔符与状态色，全纳入渐变）
+      const plain = segs.map(stripAnsi).join(' │ ');
+      process.stdout.write(gradientText(stops, plain));
+    } else {
+      process.stdout.write(segs.join(SEP));
+    }
+  }
 }
 
 function printHelp() {
