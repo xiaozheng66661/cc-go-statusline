@@ -72,6 +72,37 @@ function applyConfig(input) {
   }
 }
 
+// cc-go-statusline uninstall：清理本包引入的所有痕迹（settings.json 的 statusLine + ~/.config 目录）
+function uninstall() {
+  const settingsPath = path.join(os.homedir(), '.claude', 'settings.json');
+  try {
+    const s = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    if (s.statusLine && typeof s.statusLine.command === 'string' &&
+        s.statusLine.command.includes('cc-go-statusline')) {
+      delete s.statusLine;
+      fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2) + '\n');
+      console.log('✓ 已移除 ' + settingsPath + ' 的 statusLine');
+    } else {
+      console.log('· settings.json 没有指向 cc-go-statusline 的 statusLine，跳过');
+    }
+  } catch (e) {
+    console.log('· settings.json 未读取到（跳过）：' + e.message);
+  }
+  try {
+    if (fs.existsSync(CONFIG_DIR)) {
+      fs.rmSync(CONFIG_DIR, { recursive: true, force: true });
+      console.log('✓ 已删除 ' + CONFIG_DIR);
+    } else {
+      console.log('· 配置目录不存在，跳过');
+    }
+  } catch (e) {
+    console.log('· 配置目录删除失败：' + e.message);
+  }
+  console.log('\n最后一步（删除命令本身）：');
+  console.log('  npm uninstall -g cc-go-statusline');
+  process.exit(0);
+}
+
 // token 优先级：环境变量 → 配置文件 → Claude Code settings.json
 function getToken() {
   if (process.env.OPENCODE_GO_API_KEY) return process.env.OPENCODE_GO_API_KEY;
@@ -539,12 +570,19 @@ token 优先级（从高到低）：
   3. ~/.claude/settings.json 的 env.ANTHROPIC_AUTH_TOKEN
 
 配置文件（可选）：
-  { "token": "oc_sk_xxx", "theme": "dark", "segments": ["dir","model","effort","context","quota","branch"] }
+  { "token": "oc_sk_xxx", "theme": "dark", "segments": ["dir","model","effort","context","quota","branch"], "style": "mono" }
+
+子命令：
+  cc-go-statusline set '<json>'   写入配置（合并，不覆盖已有字段）
+  cc-go-statusline uninstall      清理本包引入的 statusLine 与 ~/.config 目录
+  cc-go-statusline --version      版本号
 `);
 }
 
 if (args[0] === 'set') {
   applyConfig(args[1]);
+} else if (args[0] === 'uninstall') {
+  uninstall();
 } else if (args.includes('--refresh-go')) {
   refreshGoUsage().then(() => process.exit(0), () => process.exit(0));
 } else {

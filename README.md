@@ -126,6 +126,20 @@ npm install -g cc-go-statusline
 - `{ "gradient": ["#a", "#b"] }` 或 `"linear-gradient(#a, #b)"` 逐字符渐变
 - `"darken(#hex, 20)"` / `"lighten(#hex, 20)"` 明暗派生（HSL 空间）
 
+## 卸载
+
+两步，清理干净本包引入的所有痕迹：
+
+```bash
+cc-go-statusline uninstall          # 移除 settings.json 的 statusLine + 配置目录
+npm uninstall -g cc-go-statusline   # 删除命令本身
+```
+
+`cc-go-statusline uninstall` 会自动清理：
+
+- `~/.claude/settings.json` 里的 `statusLine`（仅当 command 指向本包）
+- `~/.config/cc-go-statusline/`（配置 + 额度缓存）
+
 ## 项目结构
 
 ```
