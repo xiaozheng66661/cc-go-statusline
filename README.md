@@ -33,16 +33,24 @@ npm install -g cc-go-statusline
 
 ## 快速开始
 
-在 `~/.claude/settings.json` 加一行：
+在 `~/.claude/settings.json` 加：
 
 ```json
-{ "statusLine": { "type": "command", "command": "cc-go-statusline" } }
+{
+  "statusLine": {
+    "type": "command",
+    "command": "cc-go-statusline",
+    "refreshInterval": 10
+  }
+}
 ```
 
-重启 Claude Code 即可。不想全局安装，也可以零安装跑：
+`refreshInterval` 让状态栏每 10 秒定时刷新（Claude Code 2.1.97+）：改了配置后**老会话也能很快生效**，Go 额度这类动态数据也更实时。不设的话，状态栏只在「会话启动 / 新消息」等事件时刷新，空闲的老会话不会自动更新。
+
+不想全局安装，也可以零安装跑：
 
 ```json
-{ "statusLine": { "type": "command", "command": "npx cc-go-statusline@latest" } }
+{ "statusLine": { "type": "command", "command": "npx cc-go-statusline@latest", "refreshInterval": 10 } }
 ```
 
 ## 配置
