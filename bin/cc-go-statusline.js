@@ -46,6 +46,32 @@ function readConfig() {
   catch (e) { return null; }
 }
 
+// cc-go-statusline set '<json 或 base64>' → 写入 config.json
+function applyConfig(input) {
+  if (!input) {
+    console.error('用法：cc-go-statusline set "<json 或 base64>"');
+    process.exit(1);
+  }
+  let jsonStr = input.trim();
+  if (!jsonStr.startsWith('{')) {
+    try { jsonStr = Buffer.from(jsonStr, 'base64').toString('utf8'); }
+    catch (e) { /* ignore */ }
+  }
+  try {
+    const cfg = JSON.parse(jsonStr);
+    const existing = readConfig() || {};
+    // 合并而非覆盖：保留用户已有的 token / theme 等字段，只更新本次传入的
+    const merged = Object.assign({}, existing, cfg);
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2));
+    console.log('✓ 配置已写入 ' + CONFIG_FILE);
+    process.exit(0);
+  } catch (e) {
+    console.error('✗ 配置解析失败：' + e.message);
+    process.exit(1);
+  }
+}
+
 // token 优先级：环境变量 → 配置文件 → Claude Code settings.json
 function getToken() {
   if (process.env.OPENCODE_GO_API_KEY) return process.env.OPENCODE_GO_API_KEY;
@@ -66,9 +92,9 @@ const PALETTES = {
     effLow: 245, effMedium: 222, effHigh: 214, effXhigh: 208, effMax: 196,
   },
   light: {
-    model: 90, dir: 25, goLab: 162, branch: 29, sep: 242,
-    ctxLow: 28, ctxMid: 136, ctxHigh: 124,
-    effLow: 244, effMedium: 136, effHigh: 172, effXhigh: 166, effMax: 124,
+    model: 54, dir: 25, goLab: 125, branch: 29, sep: 242,
+    ctxLow: 22, ctxMid: 94, ctxHigh: 124,
+    effLow: 238, effMedium: 94, effHigh: 130, effXhigh: 131, effMax: 88,
   },
 };
 
@@ -282,7 +308,7 @@ async function main() {
   if (!data || typeof data !== 'object') return;
 
   const cfg = readConfig();
-  const order = (cfg && Array.isArray(cfg.segments) && cfg.segments.length)
+  const order = (cfg && Array.isArray(cfg.segments))
     ? cfg.segments : DEFAULT_SEGMENTS;
 
   const segs = [];
@@ -330,7 +356,9 @@ token 优先级（从高到低）：
 `);
 }
 
-if (args.includes('--refresh-go')) {
+if (args[0] === 'set') {
+  applyConfig(args[1]);
+} else if (args.includes('--refresh-go')) {
   refreshGoUsage().then(() => process.exit(0), () => process.exit(0));
 } else {
   main().catch(() => { try { process.stdout.write(''); } catch (e) { /* ignore */ } });
