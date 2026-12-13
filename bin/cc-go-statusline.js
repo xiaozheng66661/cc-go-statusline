@@ -103,6 +103,66 @@ function uninstall() {
   process.exit(0);
 }
 
+// cc-go-statusline config：启动本地配置器服务 + 自动打开浏览器（点「一键生效」直接写配置）
+function serveConfig() {
+  const http = require('http');
+  const htmlPath = path.join(__dirname, '..', 'docs', 'configurator.html');
+  let html;
+  try { html = fs.readFileSync(htmlPath, 'utf8'); }
+  catch (e) {
+    console.error('✗ 找不到配置器页面：' + htmlPath);
+    console.error('  请直接用浏览器打开它，用「复制到终端执行」方式落地');
+    process.exit(1);
+  }
+
+  const server = http.createServer((req, res) => {
+    const url = (req.url || '/').split('?')[0];
+    if (req.method === 'GET' && (url === '/' || url === '/configurator.html')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    if (req.method === 'POST' && url === '/apply') {
+      let body = '';
+      req.on('data', (c) => { body += c; });
+      req.on('end', () => {
+        try {
+          const cfg = JSON.parse(body);
+          const existing = readConfig() || {};
+          const merged = Object.assign({}, existing, cfg);   // 合并，不覆盖 token/theme
+          fs.mkdirSync(CONFIG_DIR, { recursive: true });
+          fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2));
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true }));
+        } catch (e) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, error: e.message }));
+        }
+      });
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('not found');
+  });
+
+  server.listen(process.env.CC_STATUSLINE_PORT ? parseInt(process.env.CC_STATUSLINE_PORT, 10) : 0, '127.0.0.1', () => {
+    const url = 'http://127.0.0.1:' + server.address().port + '/';
+    console.log('✓ 配置器已启动：' + url);
+    console.log('  改完点「一键生效」直接写入配置；Ctrl+C 退出');
+    if (!process.env.CC_STATUSLINE_NO_OPEN) openBrowser(url);
+  });
+}
+
+function openBrowser(url) {
+  const cmd = process.platform === 'win32' ? 'start'
+    : (process.platform === 'darwin' ? 'open' : 'xdg-open');
+  try {
+    spawn(cmd, [url], { detached: true, stdio: 'ignore', windowsHide: true, shell: true }).unref();
+  } catch (e) {
+    console.log('  请手动在浏览器打开：' + url);
+  }
+}
+
 // token 优先级：环境变量 → 配置文件 → Claude Code settings.json
 function getToken() {
   if (process.env.OPENCODE_GO_API_KEY) return process.env.OPENCODE_GO_API_KEY;
@@ -583,6 +643,8 @@ if (args[0] === 'set') {
   applyConfig(args[1]);
 } else if (args[0] === 'uninstall') {
   uninstall();
+} else if (args[0] === 'config') {
+  serveConfig();
 } else if (args.includes('--refresh-go')) {
   refreshGoUsage().then(() => process.exit(0), () => process.exit(0));
 } else {
