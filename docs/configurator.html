@@ -158,7 +158,17 @@
     border-radius:7px; background:transparent; cursor:pointer;
   }
 
-  /* ===== 输出（右栏，实时生成） ===== */
+  /* ===== 一键生效（仅 http:// 下显示）+ 输出 ===== */
+  .apply-row { margin-top:14px; }
+  .apply-btn {
+    width:100%; padding:13px 0; font-size:14px; font-weight:600; cursor:pointer;
+    border:none; border-radius:11px; color:#0a0a12;
+    background:linear-gradient(90deg, #34d399, #22d3ee);
+    box-shadow:0 8px 28px rgba(52,211,153,0.35); transition:all .18s;
+  }
+  .apply-btn:hover { filter:brightness(1.06); box-shadow:0 10px 34px rgba(52,211,153,0.5); }
+  .apply-btn.ok { background:linear-gradient(90deg, #34d399, #34d399); }
+  .apply-btn:disabled { opacity:.6; cursor:default; }
   .out { display:flex; flex-direction:column; gap:12px; margin-top:14px; }
   .out .row { display:flex; align-items:stretch; gap:8px; }
   .out .row .k { font-size:12px; color:var(--muted); width:96px; flex-shrink:0; display:flex; align-items:center; white-space:nowrap; }
@@ -259,6 +269,10 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="apply-row" id="applyRow" style="display:none">
+          <button class="apply-btn" id="applyBtn">一键生效</button>
         </div>
 
         <div class="out">
@@ -569,6 +583,35 @@ function copy(text, btn) {
 
 $('copyJson').addEventListener('click', (e) => copy($('jsonOut').textContent, e.currentTarget));
 $('copyCmd').addEventListener('click', (e) => copy($('cmdOut').textContent, e.currentTarget));
+
+// 一键生效：仅通过 cc-go-statusline config（http://127.0.0.1）打开时可用
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  $('applyRow').style.display = '';
+  $('applyBtn').addEventListener('click', async () => {
+    const btn = $('applyBtn');
+    btn.disabled = true;
+    btn.textContent = '写入中…';
+    try {
+      const res = await fetch('/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildConfig()),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        btn.textContent = '✓ 已生效';
+        btn.classList.add('ok');
+        setTimeout(() => { btn.textContent = '一键生效'; btn.classList.remove('ok'); btn.disabled = false; }, 2000);
+      } else {
+        btn.textContent = '✗ ' + (data.error || '写入失败');
+        btn.disabled = false;
+      }
+    } catch (e) {
+      btn.textContent = '✗ 服务未连接，用下方命令';
+      btn.disabled = false;
+    }
+  });
+}
 
 // 配色风格切换
 document.querySelectorAll('#stylePills .pill').forEach(p => p.addEventListener('click', () => {

@@ -8,7 +8,8 @@
     "cc-go-statusline": "bin/cc-go-statusline.js"
   },
   "files": [
-    "bin"
+    "bin",
+    "docs"
   ],
   "engines": {
     "node": ">=18"

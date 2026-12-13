@@ -55,6 +55,18 @@ npm install -g cc-go-statusline
 
 ## 配置
 
+### 可视化配置器（推荐）
+
+装好后直接跑：
+
+```bash
+cc-go-statusline config
+```
+
+自动打开浏览器配置器：点选字段、拖排序、选配色（含整行渐变），改完点「**一键生效**」直接写入配置，不用手动复制命令。
+
+不起服务的话，也可以直接浏览器打开 `docs/configurator.html`，用「复制到终端执行」方式落地。
+
 ### token（三级优先级，从高到低）
 
 1. 环境变量 `OPENCODE_GO_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`
