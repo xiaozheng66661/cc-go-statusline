@@ -161,7 +161,7 @@
   /* ===== 输出（右栏，实时生成） ===== */
   .out { display:flex; flex-direction:column; gap:12px; margin-top:14px; }
   .out .row { display:flex; align-items:stretch; gap:8px; }
-  .out .row .k { font-size:12px; color:var(--muted); width:72px; flex-shrink:0; display:flex; align-items:center; }
+  .out .row .k { font-size:12px; color:var(--muted); width:96px; flex-shrink:0; display:flex; align-items:center; white-space:nowrap; }
   .out pre {
     flex:1; min-width:0; background:var(--panel); border:1px solid var(--border); border-radius:9px;
     padding:11px 13px; font-size:12px; overflow-x:auto; white-space:nowrap;
@@ -268,7 +268,7 @@
             <button class="copy" id="copyJson">复制</button>
           </div>
           <div class="row">
-            <span class="k">执行命令</span>
+            <span class="k">复制到终端执行</span>
             <pre id="cmdOut"></pre>
             <button class="copy" id="copyCmd">复制</button>
           </div>
