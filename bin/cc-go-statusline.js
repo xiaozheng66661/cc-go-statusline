@@ -6,7 +6,7 @@
 // 字段（默认顺序）：目录 · 模型 · 思考强度 · 上下文百分比 · Go 额度(5h/7d/30d) · git 分支
 //
 // 配色自动跟随 Claude Code 的 theme（读 settings.json）：dark* → 暗色蓝紫，light* → 深色亮底。
-// OpenCode Go 额度走官方接口 https://opencode.ai/zen/go/v1/usage（与控制台同源），60s 缓存 + 后台子进程刷新。
+// OpenCode Go 额度走官方接口 https://opencode.ai/inference/go/v1/usage（与控制台同源），60s 缓存 + 后台子进程刷新。
 
 const fs = require('fs');
 const os = require('os');
@@ -37,7 +37,7 @@ const CONFIG_DIR  = path.join(os.homedir(), '.config', 'cc-go-statusline');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
 const CACHE_FILE  = path.join(CONFIG_DIR, 'usage-cache.json');
 const LOCK_FILE   = path.join(CONFIG_DIR, 'usage-cache.lock');
-const GO_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage';
+const GO_USAGE_URL = 'https://opencode.ai/inference/go/v1/usage';
 const CACHE_TTL  = 60 * 1000;
 const LOCK_TTL   = 15 * 1000;
 

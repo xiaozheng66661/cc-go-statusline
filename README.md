@@ -18,7 +18,7 @@ omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ go 5h 2
 ## 功能特性
 
 - 实时读 Claude Code 会话 JSON（stdin），零依赖、零 token 消耗
-- OpenCode Go 额度走官方接口 `GET /zen/go/v1/usage`，60s 缓存 + 后台子进程刷新，渲染不卡网络
+- OpenCode Go 额度走官方接口 `GET /inference/go/v1/usage`，60s 缓存 + 后台子进程刷新，渲染不卡网络
 - git 分支实时读取，非 git 目录自动隐藏
 - token 自动从环境变量 / 配置文件 / Claude Code settings.json 三级获取
 - 字段顺序、删减可用配置文件一行搞定
