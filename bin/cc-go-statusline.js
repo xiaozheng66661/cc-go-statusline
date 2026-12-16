@@ -118,8 +118,15 @@ function serveConfig() {
   const server = http.createServer((req, res) => {
     const url = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/configurator.html')) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(html);
+      // 每次实时读，改了配置器 HTML 刷新即生效（不用重启服务）
+      try {
+        const h = fs.readFileSync(htmlPath, 'utf8');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(h);
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end('read error');
+      }
       return;
     }
     if (req.method === 'POST' && url === '/apply') {
@@ -396,7 +403,7 @@ const BRANCH = P.branch;
 const SEPC   = P.sep;
 
 const SEP = ' ' + DIM + colorCode(SEPC) + '│' + RESET + ' ';
-const DOT = DIM + colorCode(SEPC) + '·' + RESET + ' ';
+const DOT = ' ' + DIM + colorCode(SEPC) + '·' + RESET + ' ';
 
 // ---------- Go 额度缓存 ----------
 function readCache() {
@@ -478,13 +485,13 @@ function segDir(data) {
   const base = (p) => norm(p).split('/').pop() || p;
 
   if (proj && norm(cwd) === norm(proj)) {
-    return paintColor(DIR, base(proj));                        // 项目根 → 项目名
+    return paintColor(DIR, truncate(base(proj), 24));            // 项目根 → 项目名
   }
   if (proj && norm(cwd).startsWith(norm(proj) + '/')) {
     const rel = norm(cwd).slice(norm(proj).length + 1);
-    return paintColor(DIR, '~/' + truncate(rel, 24));          // 子目录 → ~/相对路径
+    return paintColor(DIR, '~/' + truncate(rel, 24));            // 子目录 → ~/相对路径
   }
-  return paintColor(DIR, base(cwd));                           // 项目外 → basename
+  return paintColor(DIR, truncate(base(cwd), 24));              // 项目外 → basename
 }
 
 function segModel(data) {
@@ -534,16 +541,33 @@ function segBranch(data) {
   const cwd = getCwd(data);
   if (!cwd) return null;
   try {
-    const r = spawnSync('git', ['-C', cwd, 'rev-parse', '--abbrev-ref', 'HEAD'], {
+    const r = spawnSync('git', ['-C', cwd, 'status', '-sb'], {
       encoding: 'utf8', timeout: 1500, windowsHide: true,
     });
-    const branch = (r.status === 0 && r.stdout) ? r.stdout.trim() : null;
-    return branch ? paintColor(BRANCH, '\u2387 ' + branch) : null;
+    if (r.status !== 0 || !r.stdout) return null;
+    const lines = r.stdout.split('\n').map(l => l.trim()).filter(l => l);
+    if (!lines.length) return null;
+    const head = lines[0].replace(/^##\s+/, '');          // master...origin/master [ahead 2, behind 1]
+    const branch = head.split('...')[0].split(' ')[0];
+    if (!branch || branch === 'HEAD') return null;
+    let out = branch;
+    const ahead = /\bahead (\d+)/.exec(head);
+    const behind = /\bbehind (\d+)/.exec(head);
+    if (ahead) out += '↑' + ahead[1];
+    if (behind) out += '↓' + behind[1];
+    if (lines.length > 1) out += '*';                     // 未提交改动
+    return paintColor(BRANCH, out);
   } catch (e) { return null; }
 }
 
+function segTime() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return paintColor(GO_LAB, pad(d.getHours()) + ':' + pad(d.getMinutes()));
+}
+
 const SEGMENT_FNS = {
-  dir: segDir, model: segModel, effort: segEffort,
+  dir: segDir, model: segModel, effort: segEffort, time: segTime,
   context: segContext, quota: segQuota, branch: segBranch,
 };
 const DEFAULT_SEGMENTS = ['dir', 'model', 'effort', 'context', 'quota', 'branch'];
@@ -580,34 +604,36 @@ async function main() {
   const order = (cfg && Array.isArray(cfg.segments))
     ? cfg.segments : DEFAULT_SEGMENTS;
 
-  const segs = [];
+  // 支持换行点 '\n'：把字段分到多行（每行独立渲染）
+  const rows = [[]];
   for (let i = 0; i < order.length; i++) {
     const name = order[i];
+    if (name === '\n') { rows.push([]); continue; }   // 换行点
     // 模型和思考强度是一组：之间用空格，不插竖线
     if (name === 'model' && order[i + 1] === 'effort') {
       const m = SEGMENT_FNS.model(data);
       const e = SEGMENT_FNS.effort(data);
       const merged = [m, e].filter(Boolean).join(' ');
-      if (merged) segs.push(merged);
+      if (merged) rows[rows.length - 1].push(merged);
       i++;
       continue;
     }
     const fn = SEGMENT_FNS[name];
     if (!fn) continue;
     const out = fn(data);
-    if (out) segs.push(out);
+    if (out) rows[rows.length - 1].push(out);
   }
 
-  if (segs.length) {
-    const stops = getGradientStops();
+  const stops = getGradientStops();
+  const lines = rows.filter(r => r.length).map((segs) => {
     if (stops) {
-      // 整行渐变：拼纯文本，从左到右逐字符插值（含分隔符与状态色，全纳入渐变）
+      // 整行渐变：每行从左到右逐字符插值（含分隔符与状态色，全纳入渐变）
       const plain = segs.map(stripAnsi).join(' │ ');
-      process.stdout.write(gradientText(stops, plain));
-    } else {
-      process.stdout.write(segs.join(SEP));
+      return gradientText(stops, plain);
     }
-  }
+    return segs.join(SEP);
+  });
+  if (lines.length) process.stdout.write(lines.join('\n'));
 }
 
 function printHelp() {
