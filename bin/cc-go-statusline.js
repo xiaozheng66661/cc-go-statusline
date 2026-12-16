@@ -161,10 +161,14 @@ function serveConfig() {
 }
 
 function openBrowser(url) {
-  const cmd = process.platform === 'win32' ? 'start'
-    : (process.platform === 'darwin' ? 'open' : 'xdg-open');
   try {
-    spawn(cmd, [url], { detached: true, stdio: 'ignore', windowsHide: true, shell: true }).unref();
+    if (process.platform === 'win32') {
+      // start "" url：空标题，避免 url 被当成窗口标题导致打开失败
+      spawn('start', ['', url], { detached: true, stdio: 'ignore', windowsHide: true, shell: true }).unref();
+    } else {
+      const cmd = process.platform === 'darwin' ? 'open' : 'xdg-open';
+      spawn(cmd, [url], { detached: true, stdio: 'ignore', windowsHide: true, shell: true }).unref();
+    }
   } catch (e) {
     console.log('  请手动在浏览器打开：' + url);
   }
