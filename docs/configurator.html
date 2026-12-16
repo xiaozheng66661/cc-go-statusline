@@ -82,9 +82,12 @@
   .input-line .arrow { opacity:.5; }
   .statusline {
     font-size:12px; line-height:1.5; padding:10px 0 14px; margin-top:6px;
-    white-space:nowrap; overflow-x:auto; border-top:1px solid transparent;
+    border-top:1px solid transparent;
+    white-space:normal; word-break:break-all; overflow-x:hidden; overflow-y:auto; max-height:150px;
   }
-  .statusline::-webkit-scrollbar { height:0; }
+  .statusline::-webkit-scrollbar { height:8px; width:8px; }
+  .statusline::-webkit-scrollbar-thumb { background:rgba(157,123,255,0.3); border-radius:4px; }
+  .statusline::-webkit-scrollbar-track { background:transparent; }
 
   .terminal.dark .titlebar { background:rgba(20,20,32,0.9); }
   .terminal.dark .titlebar .tt { color:#9a9ab0; }
@@ -114,7 +117,17 @@
   .statusline-editor .seg:hover {
     background:rgba(157,123,255,0.18); border-color:var(--accent);
   }
-  .statusline-editor .seg.off { opacity:.32; filter:grayscale(1); text-decoration:line-through; }
+  .statusline-editor .seg.off { opacity:.4; filter:grayscale(1); }
+  .statusline-editor .seg.break {
+    background:rgba(255,149,0,0.12); border-color:rgba(255,149,0,0.38); color:#ff9500; font-weight:700;
+  }
+  .statusline-editor .seg.break:hover { background:rgba(255,149,0,0.22); border-color:#ff9500; }
+  .add-break {
+    margin-left:8px; padding:5px 11px; font-size:11px; cursor:pointer; border-radius:7px;
+    background:rgba(255,149,0,0.08); border:1px dashed rgba(255,149,0,0.42); color:#ff9500;
+    transition:background .15s;
+  }
+  .add-break:hover { background:rgba(255,149,0,0.18); }
   .statusline-editor .seg.dragging { opacity:.35; }
   .statusline-editor .seg.drag-over { background:rgba(157,123,255,0.2); border-color:var(--accent); }
   .statusline-editor .seg { position:relative; }
@@ -243,9 +256,12 @@
       <div class="right">
         <div class="config">
           <div class="cfg-block">
-            <span class="cfg-label">字段 · 点击切值 / 拖动排序 / 悬停 × 移除</span>
-            <div class="statusline-editor" id="editorEl"></div>
-            <div class="add-row" id="addRow"></div>
+            <span class="cfg-label">字段 · 点击显示/隐藏</span>
+            <div class="statusline-editor" id="fieldEl"></div>
+          </div>
+          <div class="cfg-block">
+            <span class="cfg-label">顺序 · 拖动排序（仅显示的字段）</span>
+            <div class="statusline-editor" id="orderEl"></div>
           </div>
           <div class="cfg-block">
             <span class="cfg-label">配色风格</span>
@@ -299,6 +315,7 @@ const FIELDS = [
   { id:'dir',     label:'目录' },
   { id:'model',   label:'模型' },
   { id:'effort',  label:'思考强度' },
+  { id:'time',    label:'时间' },
   { id:'context', label:'上下文' },
   { id:'quota',   label:'Go 额度' },
   { id:'branch',  label:'git 分支' },
@@ -354,73 +371,71 @@ const state = {
   gradPreset: 'rainbow',
   gradStart: '#ff3b30',
   gradEnd: '#5856d6',
+  previewMode: 'multi',
 };
 
 const $ = (id) => document.getElementById(id);
-const editorEl = $('editorEl');
+const fieldEl = $('fieldEl');
+const orderEl = $('orderEl');
 const EFFORT_CYCLE = ['low','medium','high','xhigh','max'];
 
-function makeSeg(id) {
+// 字段开关：点击显示/隐藏（禁用变灰），effort/dir 悬停 ~ 切值
+function makeToggle(id) {
   const f = FIELDS.find(x => x.id === id);
-  const seg = document.createElement('span');
-  seg.className = 'seg';
-  seg.draggable = true;
-  seg.dataset.id = id;
-  seg.tabIndex = 0;
-  seg.setAttribute('role', 'button');
-  const hint = id === 'effort' ? '点击切换强度' : id === 'dir' ? '点击切换项目根/子目录' : '点击移除';
-  seg.title = f.label + '（' + hint + ' · 拖动排序）';
-  seg.textContent = fieldPlainText(id);
-  // 悬停 × 移除
-  const x = document.createElement('span');
-  x.className = 'x';
-  x.textContent = '×';
-  x.title = '移除';
-  x.addEventListener('click', (e) => {
-    e.stopPropagation();
-    state.enabled[id] = false;
-    renderAll();
-  });
-  seg.appendChild(x);
+  const el = document.createElement('span');
+  el.className = 'seg' + (state.enabled[id] ? '' : ' off');
+  el.textContent = f.label;
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  const canSwitch = (id === 'effort' || id === 'dir');
+  el.title = f.label + '（点击显示/隐藏' + (canSwitch ? ' · 悬停 ~ 切值' : '') + '）';
+  if (canSwitch) {
+    const sw = document.createElement('span');
+    sw.className = 'x';
+    sw.textContent = '~';
+    sw.title = id === 'effort' ? '切换强度' : '切换项目根/子目录';
+    sw.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (id === 'effort') {
+        const cur = EFFORT_CYCLE.indexOf(state.effort);
+        state.effort = EFFORT_CYCLE[(cur + 1) % EFFORT_CYCLE.length];
+      } else {
+        state.dirMode = state.dirMode === 'root' ? 'sub' : 'root';
+      }
+      renderAll();
+    });
+    el.appendChild(sw);
+  }
+  const toggle = () => { state.enabled[id] = !state.enabled[id]; renderAll(); };
+  el.addEventListener('click', toggle);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  return el;
+}
+
+// 拖拽排序（用索引，支持换行点等重复元素）
+function attachDrag(el, idx) {
   let dragging = false;
-  seg.addEventListener('dragstart', (e) => {
+  el.addEventListener('dragstart', (e) => {
     dragging = true;
-    e.dataTransfer.setData('text/plain', id);
-    seg.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', String(idx));
+    el.classList.add('dragging');
   });
-  seg.addEventListener('dragend', () => { seg.classList.remove('dragging'); setTimeout(() => dragging = false, 60); });
-  seg.addEventListener('click', () => {
-    if (dragging) return;
-    if (id === 'effort') {
-      const cur = EFFORT_CYCLE.indexOf(state.effort);
-      state.effort = EFFORT_CYCLE[(cur + 1) % EFFORT_CYCLE.length];
-    } else if (id === 'dir') {
-      state.dirMode = state.dirMode === 'root' ? 'sub' : 'root';
-    } else {
-      state.enabled[id] = false;
-    }
-    renderAll();
-  });
-  seg.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seg.click(); }
-  });
-  seg.addEventListener('dragover', (e) => { e.preventDefault(); seg.classList.add('drag-over'); });
-  seg.addEventListener('dragleave', () => seg.classList.remove('drag-over'));
-  seg.addEventListener('drop', (e) => {
-    e.preventDefault(); seg.classList.remove('drag-over');
-    const fromId = e.dataTransfer.getData('text/plain');
-    const from = state.order.indexOf(fromId);
-    const to = state.order.indexOf(id);
-    if (from < 0 || to < 0 || from === to) return;
-    // FLIP 动画：先记录所有片段的旧位置
+  el.addEventListener('dragend', () => { el.classList.remove('dragging'); setTimeout(() => dragging = false, 60); });
+  el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', (e) => {
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
+    const to = idx;
+    if (isNaN(from) || from === to) return;
     const oldPos = new Map();
-    editorEl.querySelectorAll('.seg').forEach(s => oldPos.set(s.dataset.id, s.getBoundingClientRect()));
+    orderEl.querySelectorAll('.seg').forEach(s => oldPos.set(s.dataset.idx, s.getBoundingClientRect()));
     const [moved] = state.order.splice(from, 1);
     state.order.splice(to, 0, moved);
     renderAll();
-    // 重排后：从旧位置平滑滑到新位置（让位动画）
-    editorEl.querySelectorAll('.seg').forEach(s => {
-      const old = oldPos.get(s.dataset.id);
+    orderEl.querySelectorAll('.seg').forEach(s => {
+      const old = oldPos.get(s.dataset.idx);
       if (!old) return;
       const now = s.getBoundingClientRect();
       const dx = old.left - now.left;
@@ -428,59 +443,87 @@ function makeSeg(id) {
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
       s.style.transition = 'none';
       s.style.transform = `translate(${dx}px,${dy}px)`;
-      void s.offsetHeight;  // 强制 reflow，确保初始偏移被应用
+      void s.offsetHeight;
       s.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)';
       s.style.transform = '';
       const cleanup = () => { s.style.transition = ''; s.style.transform = ''; };
       s.addEventListener('transitionend', cleanup, { once: true });
-      setTimeout(cleanup, 320);  // 兜底：确保 transition 一定被清掉
+      setTimeout(cleanup, 320);
     });
   });
+}
+
+// 顺序项：字段值（拖拽排序，开关在「字段」区）
+function makeSeg(id, idx) {
+  const f = FIELDS.find(x => x.id === id);
+  const seg = document.createElement('span');
+  seg.className = 'seg';
+  seg.draggable = true;
+  seg.dataset.idx = idx;
+  seg.textContent = fieldPlainText(id);
+  seg.title = f.label + '（拖动排序）';
+  attachDrag(seg, idx);
   return seg;
 }
 
+// 换行点：拖动调位置，点击删除
+function makeBreak(idx) {
+  const el = document.createElement('span');
+  el.className = 'seg break';
+  el.draggable = true;
+  el.dataset.idx = idx;
+  el.textContent = '⏎';
+  el.title = '换行点（拖动调位置，点击删除）';
+  el.addEventListener('click', () => { state.order.splice(idx, 1); renderAll(); });
+  attachDrag(el, idx);
+  return el;
+}
+
 function renderEditor() {
-  editorEl.innerHTML = '';
-  const active = state.order.filter(id => state.enabled[id]);
-  if (!active.length) {
-    const empty = document.createElement('span');
-    empty.className = 'empty-hint';
-    empty.textContent = '全部隐藏了 —— 从下方点选添加';
-    editorEl.appendChild(empty);
-  }
-  active.forEach((id, i) => {
+  // 字段开关区：所有字段常驻，点击显示/隐藏
+  fieldEl.innerHTML = '';
+  FIELDS.forEach((f, i) => {
     if (i > 0) {
       const sep = document.createElement('span');
       sep.className = 'sep';
       sep.textContent = '│';
-      editorEl.appendChild(sep);
+      fieldEl.appendChild(sep);
     }
-    editorEl.appendChild(makeSeg(id));
+    fieldEl.appendChild(makeToggle(f.id));
   });
-  // 未选区：被移除的字段，点击加回
-  const addRow = $('addRow');
-  addRow.innerHTML = '';
-  const inactive = state.order.filter(id => !state.enabled[id]);
-  if (inactive.length) {
-    const lbl = document.createElement('span');
-    lbl.className = 'add-label';
-    lbl.textContent = '未选：';
-    addRow.appendChild(lbl);
-    inactive.forEach(id => {
-      const f = FIELDS.find(x => x.id === id);
-      const pill = document.createElement('span');
-      pill.className = 'add-pill';
-      pill.textContent = '+' + f.label;
-      pill.title = '点击添加';
-      pill.tabIndex = 0;
-      const add = () => { state.enabled[id] = true; renderAll(); };
-      pill.addEventListener('click', add);
-      pill.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(); }
-      });
-      addRow.appendChild(pill);
+  // 顺序区：显示的字段 + 换行点，拖拽排序
+  orderEl.innerHTML = '';
+  const items = [];
+  state.order.forEach((id, idx) => {
+    if (id !== '\n' && !state.enabled[id]) return;   // 跳过隐藏字段
+    items.push({ id, idx });
+  });
+  if (!items.length) {
+    const empty = document.createElement('span');
+    empty.className = 'empty-hint';
+    empty.textContent = '没有显示的字段';
+    orderEl.appendChild(empty);
+  } else {
+    let prevBreak = false;
+    items.forEach(({ id, idx }, k) => {
+      const isBreak = (id === '\n');
+      if (k > 0 && !isBreak && !prevBreak) {
+        const sep = document.createElement('span');
+        sep.className = 'sep';
+        sep.textContent = '│';
+        orderEl.appendChild(sep);
+      }
+      orderEl.appendChild(isBreak ? makeBreak(idx) : makeSeg(id, idx));
+      prevBreak = isBreak;
     });
   }
+  // 插入换行点
+  const addBreak = document.createElement('button');
+  addBreak.className = 'add-break';
+  addBreak.textContent = '+ ⏎ 换行';
+  addBreak.title = '在末尾插入换行点，可拖到想断行的位置';
+  addBreak.addEventListener('click', () => { state.order.push('\n'); renderAll(); });
+  orderEl.appendChild(addBreak);
 }
 
 function renderAll() { renderEditor(); renderPreview(); renderOutput(); }
@@ -497,12 +540,12 @@ function renderField(name, theme) {
     case 'model': return span(P.model, 'deepseek-v4.1-flash', true);
     case 'effort': return span(P.effort[state.effort], state.effort);
     case 'context': return span(levelColor(37), '37%');
+    case 'time': return span(P.goLab, '14:23');
     case 'quota':
-      return `<span style="color:${P.go}">go</span> ` +
-        span(P.goLab,'5h') + ' ' + span(levelColor(2),'2%') + ` <span style="color:${P.sep}">·</span> ` +
+      return span(P.goLab,'5h') + ' ' + span(levelColor(2),'2%') + ` <span style="color:${P.sep}">·</span> ` +
         span(P.goLab,'7d') + ' ' + span(levelColor(9),'9%') + ` <span style="color:${P.sep}">·</span> ` +
         span(P.goLab,'30d') + ' ' + span(levelColor(4),'4%');
-    case 'branch': return span(P.branch, '⎇ master');
+    case 'branch': return span(P.branch, 'master↑1*');
   }
   return '';
 }
@@ -523,39 +566,44 @@ function fieldPlainText(name) {
     case 'model': return 'deepseek-v4.1-flash';
     case 'effort': return state.effort;
     case 'context': return '37%';
+    case 'time': return '14:23';
     case 'quota': return '5h 2% · 7d 9% · 30d 4%';
-    case 'branch': return '⎇ master';
+    case 'branch': return 'master↑1*';
   }
   return '';
 }
 function renderStatusline(theme) {
-  const parts = [];
+  // 按换行点分行
+  const rows = [[]];
   for (let i = 0; i < state.order.length; i++) {
     const name = state.order[i];
+    if (name === '\n') { rows.push([]); continue; }
     if (!state.enabled[name]) continue;
     if (name === 'model' && state.order[i+1] === 'effort' && state.enabled['effort']) {
-      parts.push(state.style === 'gradient'
+      rows[rows.length-1].push(state.style === 'gradient'
         ? 'deepseek-v4.1-flash ' + state.effort
         : renderField('model', theme) + ' ' + renderField('effort', theme));
       i++;
       continue;
     }
-    parts.push(state.style === 'gradient' ? fieldPlainText(name) : renderField(name, theme));
+    rows[rows.length-1].push(state.style === 'gradient' ? fieldPlainText(name) : renderField(name, theme));
   }
   const el = $('statusline-' + theme);
-  if (state.style === 'gradient') {
-    const stops = currentGradientStops();
-    const grad = `linear-gradient(90deg, ${stops.join(',')})`;
-    el.innerHTML = `<span style="background:${grad};-webkit-background-clip:text;background-clip:text;color:transparent;">${parts.join(' │ ')}</span>`;
-  } else {
-    const sep = `<span style="color:${PALETTES[state.style][theme].sep}">│</span>`;
-    el.innerHTML = parts.join(' ' + sep + ' ');
-  }
+  const sep = `<span style="color:${PALETTES[state.style][theme].sep}">│</span>`;
+  const stops = currentGradientStops();
+  const grad = `linear-gradient(90deg, ${stops.join(',')})`;
+  const joinSep = state.style === 'gradient' ? ' │ ' : ' ' + sep + ' ';
+  const wrap = (t) => state.style === 'gradient'
+    ? `<span style="background:${grad};-webkit-background-clip:text;background-clip:text;color:transparent;">${t}</span>`
+    : t;
+  // 按换行点分行（真实多行，无换行点则一行）
+  el.innerHTML = rows.filter(r => r.length).map(row => wrap(row.join(joinSep))).join('<br>');
 }
 function renderPreview() { renderStatusline('dark'); renderStatusline('light'); }
 
 function buildConfig() {
-  const cfg = { segments: state.order.filter(id => state.enabled[id]), style: state.style };
+  // 换行点 '\n' 也要保留（它不是字段，state.enabled 里没有）
+  const cfg = { segments: state.order.filter(id => id === '\n' || state.enabled[id]), style: state.style };
   if (state.style === 'gradient') {
     cfg.gradient = state.gradPreset === 'custom' ? [state.gradStart, state.gradEnd] : state.gradPreset;
   }
