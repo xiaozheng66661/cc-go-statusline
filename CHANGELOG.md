@@ -5,7 +5,7 @@
 ## [0.2.0] - 2026-12-13
 
 ### 新增
-- **三层配色**：预设风格（mono / gradient / colorful）+ 整行逐字符渐变（4 套预设 + 自定义起止色）+ palette 命名色
+- **三层配色**：预设风格（default / gradient / colorful，默认 default = 终端默认色+dim，与 Claude Code 默认状态栏一致）+ 整行逐字符渐变（4 套预设 + 自定义起止色）+ palette 命名色
 - **可视化配置器**：双栏（左 dark/light 终端预览、右配置），字段开关与顺序排序分区、拖拽排序
 - **`config` 子命令**：启动本地服务并自动开浏览器，点「一键生效」直接写入配置
 - **`uninstall` 子命令**：清理 settings.json 的 statusLine 与配置目录

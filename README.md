@@ -24,7 +24,7 @@ omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ 5h 2% �
 - git 分支实时读取，非 git 目录自动隐藏
 - token 自动从环境变量 / 配置文件 / Claude Code settings.json 三级获取
 - 字段顺序、删减可用配置文件一行搞定
-- 三层配色：预设风格（极简蓝紫/整行渐变/多彩）+ palette 命名色覆盖 + 真·逐字符渐变 / darken / lighten
+- 三层配色：预设风格（默认灰/整行渐变/多彩）+ palette 命名色覆盖 + 真·逐字符渐变 / darken / lighten
 - 整行渐变内置彩虹/紫蓝/黄昏/极光四套预设，支持自定义起止色
 
 ## 安装
@@ -110,9 +110,11 @@ cc-go-statusline config
 
 | 值 | 效果 |
 | --- | --- |
-| `mono` | 极简蓝紫（字段统一蓝紫系，明度分主次） |
+| `default`（默认） | 默认灰（终端默认前景色 + dim，与 Claude Code 默认状态栏一致） |
 | `gradient` | 整行渐变（从左到右逐字符渐变） |
 | `colorful` | 多彩（目录青 / 模型紫 / 额度粉 / 分支绿） |
+
+> 旧配置里的 `style: "mono"` 仍兼容（统一灰底、无彩色），但配置器不再提供该选项。
 
 ```json
 { "style": "gradient" }
@@ -174,5 +176,5 @@ cc-go-statusline/
 
 ## 更新日志
 
-- **0.2.0** — 配色系统重构：预设风格（mono/gradient/colorful）、整行逐字符渐变（4 套预设 + 自定义起止色）、palette 命名色覆盖、darken/lighten 明暗派生；可视化配置器支持配色选择。
+- **0.2.0** — 配色系统重构：预设风格（default/gradient/colorful，默认灰 = 终端默认色 + dim）、整行逐字符渐变（4 套预设 + 自定义起止色）、palette 命名色覆盖、darken/lighten 明暗派生；可视化配置器支持配色选择。
 - **0.1.0** — 首个版本：目录/模型/思考强度/上下文/Go 额度/git 分支，蓝紫配色，额度 60s 缓存。
