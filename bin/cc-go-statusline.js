@@ -192,14 +192,27 @@ const PALETTES = {
   // 状态色（上下文%/额度%/思考强度）只用 绿→黄→红。
   mono: {
     dark: {
-      model:'#af5fd7', dir:'#87afff', goLab:'#8787d7', branch:'#8787d7', sep:'#585858',
-      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
-      effLow:'#8a8a8a', effMedium:'#ffd787', effHigh:'#ffaf00', effXhigh:'#ff8700', effMax:'#ff0000',
+      model:'#8a8a8a', dir:'#8a8a8a', goLab:'#8a8a8a', branch:'#8a8a8a', sep:'#585858',
+      ctxLow:'#8a8a8a', ctxMid:'#8a8a8a', ctxHigh:'#8a8a8a',
+      effLow:'#8a8a8a', effMedium:'#8a8a8a', effHigh:'#8a8a8a', effXhigh:'#8a8a8a', effMax:'#8a8a8a',
     },
     light: {
-      model:'#5f00af', dir:'#005faf', goLab:'#5f5faf', branch:'#5f5faf', sep:'#6c6c6c',
-      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
-      effLow:'#444444', effMedium:'#875f00', effHigh:'#af5f00', effXhigh:'#af5f5f', effMax:'#870000',
+      model:'#777777', dir:'#777777', goLab:'#777777', branch:'#777777', sep:'#aaaaaa',
+      ctxLow:'#777777', ctxMid:'#777777', ctxHigh:'#777777',
+      effLow:'#777777', effMedium:'#777777', effHigh:'#777777', effXhigh:'#777777', effMax:'#777777',
+    },
+  },
+  // 默认灰：终端默认前景色 + dim（faint），与 Claude Code 默认状态栏完全一致
+  default: {
+    dark: {
+      model:DIM, dir:DIM, goLab:DIM, branch:DIM, sep:DIM,
+      ctxLow:DIM, ctxMid:DIM, ctxHigh:DIM,
+      effLow:DIM, effMedium:DIM, effHigh:DIM, effXhigh:DIM, effMax:DIM,
+    },
+    light: {
+      model:DIM, dir:DIM, goLab:DIM, branch:DIM, sep:DIM,
+      ctxLow:DIM, ctxMid:DIM, ctxHigh:DIM,
+      effLow:DIM, effMedium:DIM, effHigh:DIM, effXhigh:DIM, effMax:DIM,
     },
   },
   gradient: {
@@ -300,6 +313,7 @@ function parseColor(v) {
 function colorCode(v) {
   if (typeof v === 'number') return `\x1b[38;5;${v}m`;
   if (typeof v === 'string') {
+    if (v.startsWith('\x1b[')) return v;   // 已是 ANSI 码（如 DIM 默认色）
     const rgb = hexToRgb(v);
     return rgb ? `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m` : '';
   }
@@ -372,7 +386,7 @@ function detectTheme() {
 function detectStyle() {
   const cfg = readConfig();
   if (cfg && PALETTES[cfg.style]) return cfg.style;
-  return 'mono';
+  return 'default';
 }
 
 // palette 命名色覆盖（用户字段名 → 内部 key）
@@ -501,7 +515,7 @@ function segDir(data) {
 function segModel(data) {
   const model = isStr(get(get(data, 'model'), 'display_name')) ||
                 isStr(get(get(data, 'model'), 'id'));
-  return model ? paintColor(MODEL, model, true) : null;
+  return model ? paintColor(MODEL, model) : null;
 }
 
 function segEffort(data) {
