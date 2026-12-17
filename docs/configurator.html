@@ -274,7 +274,7 @@
           <div class="cfg-block">
             <span class="cfg-label">配色风格</span>
             <div class="pills" id="stylePills">
-              <span class="pill active" data-style="mono">极简蓝紫</span>
+              <span class="pill active" data-style="default">默认灰</span>
               <span class="pill" data-style="gradient">整行渐变</span>
               <span class="pill" data-style="colorful">多彩</span>
             </div>
@@ -334,14 +334,27 @@ const PALETTES = {
   // 状态色（上下文%/额度%/思考强度）只用 绿→黄→红。
   mono: {
     dark: {
-      model:'#af5fd7', dir:'#87afff', sep:'#585858', go:'#8787d7', goLab:'#8787d7', branch:'#8787d7',
-      ctxLow:'#5fd700', ctxMid:'#ffd700', ctxHigh:'#ff0000',
-      effort:{ low:'#8a8a8a', medium:'#ffd787', high:'#ffaf00', xhigh:'#ff8700', max:'#ff0000' },
+      model:'#8a8a8a', dir:'#8a8a8a', sep:'#585858', go:'#8a8a8a', goLab:'#8a8a8a', branch:'#8a8a8a',
+      ctxLow:'#8a8a8a', ctxMid:'#8a8a8a', ctxHigh:'#8a8a8a',
+      effort:{ low:'#8a8a8a', medium:'#8a8a8a', high:'#8a8a8a', xhigh:'#8a8a8a', max:'#8a8a8a' },
     },
     light: {
-      model:'#5f00af', dir:'#005faf', sep:'#6c6c6c', go:'#5f5faf', goLab:'#5f5faf', branch:'#5f5faf',
-      ctxLow:'#005f00', ctxMid:'#875f00', ctxHigh:'#af0000',
-      effort:{ low:'#444444', medium:'#875f00', high:'#af5f00', xhigh:'#af5f5f', max:'#870000' },
+      model:'#777777', dir:'#777777', sep:'#aaaaaa', go:'#777777', goLab:'#777777', branch:'#777777',
+      ctxLow:'#777777', ctxMid:'#777777', ctxHigh:'#777777',
+      effort:{ low:'#777777', medium:'#777777', high:'#777777', xhigh:'#777777', max:'#777777' },
+    },
+  },
+  // 默认灰：终端默认前景色 + dim（与 Claude Code 默认状态栏一致）
+  default: {
+    dark: {
+      model:'#6a6a6a', dir:'#6a6a6a', sep:'#585858', go:'#6a6a6a', goLab:'#6a6a6a', branch:'#6a6a6a',
+      ctxLow:'#6a6a6a', ctxMid:'#6a6a6a', ctxHigh:'#6a6a6a',
+      effort:{ low:'#6a6a6a', medium:'#6a6a6a', high:'#6a6a6a', xhigh:'#6a6a6a', max:'#6a6a6a' },
+    },
+    light: {
+      model:'#555555', dir:'#555555', sep:'#aaaaaa', go:'#555555', goLab:'#555555', branch:'#555555',
+      ctxLow:'#555555', ctxMid:'#555555', ctxHigh:'#555555',
+      effort:{ low:'#555555', medium:'#555555', high:'#555555', xhigh:'#555555', max:'#555555' },
     },
   },
   gradient: {
@@ -375,7 +388,7 @@ const state = {
   enabled: Object.fromEntries(FIELDS.map(f => [f.id, true])),
   effort: 'low',
   dirMode: 'root',
-  style: 'mono',
+  style: 'default',
   gradPreset: 'rainbow',
   gradStart: '#ff3b30',
   gradEnd: '#5856d6',
@@ -545,7 +558,7 @@ function renderField(name, theme) {
   switch (name) {
     case 'dir':
       return span(P.dir, state.dirMode === 'sub' ? '~/src/pages' : 'project');
-    case 'model': return span(P.model, 'deepseek-v4.1-flash', true);
+    case 'model': return span(P.model, 'deepseek-v4.1-flash');
     case 'effort': return span(P.effort[state.effort], state.effort);
     case 'context': return span(levelColor(37), '37%');
     case 'time': return span(P.goLab, '14:23');
