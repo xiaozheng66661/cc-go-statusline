@@ -170,6 +170,48 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 | `cc-go-statusline uninstall` | 还原/移除 `settings.json` 的 `statusLine` 并删除配置目录 |
 | `cc-go-statusline --version` / `--help` | 版本 / 帮助 |
 
+## 使用说明
+
+### 命令行子命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `cc-go-statusline` | 状态栏本体（读 stdin JSON 输出） |
+| `cc-go-statusline config` | 打开可视化配置器（本地服务，改完一键生效） |
+| `cc-go-statusline set '<json>'` | 写入配置（合并，不覆盖已有字段） |
+| `cc-go-statusline uninstall` | 卸载清理（settings.json 的 statusLine + 配置目录） |
+| `cc-go-statusline --version` | 版本号 |
+| `cc-go-statusline --refresh-go` | 立即刷新 Go 额度缓存 |
+
+### 可视化配置器怎么用
+
+1. `cc-go-statusline config` → 自动打开浏览器（本地服务；**已有配置会自动回填**）
+2. 左栏实时预览（默认灰 / 整行渐变 / 多彩，即点即看）
+3. 右栏：
+   - 字段列表：点一下启用/禁用（禁用变灰，列表常驻）
+   - 拖动字段排序
+   - 拖 `⏎` 换行点到字段**之间** → 状态栏变多行
+4. 点「**一键生效**」→ 直接写入 `~/.config/cc-go-statusline/config.json`
+
+### 多行状态栏
+
+配置文件 `segments` 里插 `"\n"` 即换行：
+
+```json
+{
+  "segments": ["dir", "model", "effort", "\n", "context", "quota", "\n", "branch"]
+}
+```
+
+（配置器里拖 `⏎` 换行点就是生成这个。）
+
+### 跨平台
+
+- 需要 **Node.js ≥ 18**（包零依赖）
+- Windows / macOS / Linux
+- 配置器自动开浏览器：Windows `start`、macOS `open`、Linux `xdg-open`（没有时提示手动打开 URL）
+- 配置统一在 `~/.config/cc-go-statusline/`；目录显示跨平台（`~` 子目录）
+
 ## 卸载
 
 ```bash

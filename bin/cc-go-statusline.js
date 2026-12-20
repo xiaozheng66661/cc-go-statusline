@@ -837,30 +837,32 @@ function printHelp() {
   console.log(`cc-go-statusline —— Claude Code 状态栏（专注 OpenCode Go）
 
 用法：在 ~/.claude/settings.json 配置
-  { "statusLine": { "type": "command", "command": "cc-go-statusline" } }
+  { "statusLine": { "type": "command", "command": "cc-go-statusline", "refreshInterval": 10 } }
 
 零安装：{ "statusLine": { "type": "command", "command": "npx cc-go-statusline@latest" } }
 
-字段（默认顺序，可用 config.segments 重排/删减）：
-  dir · model · effort · context · quota · branch
+字段（默认顺序，可用 config.segments 重排/删减，插 "\\n" 换行）：
+  dir · model · effort · time · context · quota · branch
 
-配色自动跟随 Claude Code 的 theme（settings.json）：
-  dark* / auto → 暗色蓝紫；light* → 深色亮底；config.json 的 theme 可手动覆盖。
+配色（config.style）：
+  default（默认灰：终端默认前景色 + dim）· gradient（整行渐变）· colorful（多彩）
+  gradient 预设：rainbow / violet / sunset / aurora，或 ["#起", "#止"]
 
 token 优先级（从高到低）：
   1. 环境变量 OPENCODE_GO_API_KEY / ANTHROPIC_AUTH_TOKEN
   2. 配置文件 ~/.config/cc-go-statusline/config.json 的 token
   3. ~/.claude/settings.json 的 env.ANTHROPIC_AUTH_TOKEN
 
-配置文件（可选）：
-  { "token": "oc_sk_xxx", "theme": "dark", "segments": ["dir","model","effort","context","quota","branch"], "style": "mono" }
+配置文件（可选）：~/.config/cc-go-statusline/config.json
+  { "segments": ["dir","model","effort","time","context","quota","branch"], "style": "gradient", "gradient": "sunset" }
 
 子命令：
-  cc-go-statusline config        打开配置器（点「一键生效」写入配置）
-  cc-go-statusline install       接入 ~/.claude/settings.json 的 statusLine（npm -g 安装时自动执行）
+  cc-go-statusline config         打开配置器（点「一键生效」写入配置）
+  cc-go-statusline install        接入 ~/.claude/settings.json 的 statusLine（npm -g 安装时自动执行）
   cc-go-statusline set '<json>'   写入配置并自动接入 ~/.claude/settings.json 的 statusLine
   cc-go-statusline uninstall      移除 settings.json 的 statusLine 与 ~/.config 目录（卸载前运行）
   cc-go-statusline --version      版本号
+  cc-go-statusline --refresh-go   立即刷新 Go 额度缓存
 `);
 }
 
