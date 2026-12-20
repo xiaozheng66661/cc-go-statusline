@@ -129,6 +129,13 @@ function serveConfig() {
       }
       return;
     }
+    if (req.method === 'GET' && url === '/config') {
+      // 返回当前配置，配置器打开时回填（看不到用户配好的状态的问题）
+      const cfg = readConfig() || {};
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(cfg));
+      return;
+    }
     if (req.method === 'POST' && url === '/apply') {
       let body = '';
       req.on('data', (c) => { body += c; });

@@ -705,8 +705,43 @@ function updateGradientCfg() {
   $('gradCustom').style.display = (show && state.gradPreset === 'custom') ? '' : 'none';
 }
 
-updateGradientCfg();
-renderAll();
+// 加载现有 config（通过 config 服务打开时）：打开就显示用户已配好的状态
+async function loadExistingConfig() {
+  try {
+    const res = await fetch('/config');
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (!cfg || typeof cfg !== 'object') return;
+    if (Array.isArray(cfg.segments)) {
+      const inSegs = new Set(cfg.segments.filter(s => s !== '\n'));
+      for (const f of FIELDS) state.enabled[f.id] = inSegs.has(f.id);
+      const order = cfg.segments.slice();
+      for (const f of FIELDS) if (!order.includes(f.id)) order.push(f.id);
+      state.order = order;
+    }
+    if (cfg.style && PALETTES[cfg.style]) state.style = cfg.style;
+    if (cfg.gradient) {
+      if (Array.isArray(cfg.gradient)) {
+        state.gradPreset = 'custom';
+        if (cfg.gradient[0]) state.gradStart = cfg.gradient[0];
+        if (cfg.gradient[cfg.gradient.length - 1]) state.gradEnd = cfg.gradient[cfg.gradient.length - 1];
+      } else if (GRAD_PRESETS[cfg.gradient]) {
+        state.gradPreset = cfg.gradient;
+      }
+    }
+    // 同步 pill active 与渐变起止色 input
+    document.querySelectorAll('#stylePills .pill').forEach(p => p.classList.toggle('active', p.dataset.style === state.style));
+    document.querySelectorAll('#gradPills .pill').forEach(p => p.classList.toggle('active', p.dataset.grad === state.gradPreset));
+    if ($('gradStart')) $('gradStart').value = state.gradStart;
+    if ($('gradEnd')) $('gradEnd').value = state.gradEnd;
+  } catch (e) { /* 静态页无 /config，保持默认 */ }
+}
+
+(async () => {
+  await loadExistingConfig();
+  updateGradientCfg();
+  renderAll();
+})();
 </script>
 </body>
 </html>
