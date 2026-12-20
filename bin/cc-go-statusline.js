@@ -168,16 +168,21 @@ function serveConfig() {
 }
 
 function openBrowser(url) {
+  const fail = () => console.log('  请手动在浏览器打开：' + url);
   try {
+    let child;
     if (process.platform === 'win32') {
       // start "" url：空标题，避免 url 被当成窗口标题导致打开失败
-      spawn('start', ['', url], { detached: true, stdio: 'ignore', windowsHide: true, shell: true }).unref();
+      child = spawn('start', ['', url], { detached: true, stdio: 'ignore', windowsHide: true, shell: true });
     } else {
+      // macOS: open，Linux: xdg-open（直接 spawn，不经 shell）
       const cmd = process.platform === 'darwin' ? 'open' : 'xdg-open';
-      spawn(cmd, [url], { detached: true, stdio: 'ignore', windowsHide: true, shell: true }).unref();
+      child = spawn(cmd, [url], { detached: true, stdio: 'ignore' });
     }
+    child.on('error', fail);   // 命令不存在（如精简 Linux 没 xdg-open）→ 提示 URL
+    child.unref();
   } catch (e) {
-    console.log('  请手动在浏览器打开：' + url);
+    fail();
   }
 }
 
