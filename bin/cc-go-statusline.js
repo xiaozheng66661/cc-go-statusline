@@ -205,7 +205,12 @@ function uninstall() {
 // cc-go-statusline config：启动本地配置器服务 + 自动打开浏览器（点「一键生效」直接写配置）
 function serveConfig() {
   const http = require('http');
-  const htmlPath = path.join(__dirname, '..', 'docs', 'configurator.html');
+  const docsDir = path.join(__dirname, '..', 'docs');
+  const htmlPath = path.join(docsDir, 'configurator.html');
+  const vendorFiles = {
+    '/vendor/pickr.min.js': ['pickr.min.js', 'application/javascript; charset=utf-8'],
+    '/vendor/pickr.min.css': ['pickr.min.css', 'text/css; charset=utf-8'],
+  };
   let html;
   try { html = fs.readFileSync(htmlPath, 'utf8'); }
   catch (e) {
@@ -225,6 +230,18 @@ function serveConfig() {
       } catch (e) {
         res.writeHead(500, { 'Content-Type': 'text/plain' });
         res.end('read error');
+      }
+      return;
+    }
+    if (req.method === 'GET' && vendorFiles[url]) {
+      const [file, mime] = vendorFiles[url];
+      try {
+        const buf = fs.readFileSync(path.join(docsDir, 'vendor', file));
+        res.writeHead(200, { 'Content-Type': mime });
+        res.end(buf);
+      } catch (e) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
       }
       return;
     }

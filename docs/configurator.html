@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>cc-go-statusline · 配置器</title>
+<link rel="stylesheet" href="vendor/pickr.min.css">
 <style>
   :root {
     --bg:#08080f;
@@ -182,6 +183,32 @@
     border-radius:7px; background:transparent; cursor:pointer;
   }
   .swatches code { font-size:11px; color:var(--fg); }
+  .color-btn {
+    display:inline-flex; align-items:center; gap:6px; padding:4px 8px;
+    background:var(--surface); color:var(--fg); border:1px solid var(--border);
+    border-radius:8px; font-size:11px; cursor:pointer; font-family:"Cascadia Mono","Consolas",monospace;
+    transition:border-color .18s;
+  }
+  .color-btn:hover { border-color:var(--border-hi); }
+  .color-chip {
+    width:15px; height:15px; border-radius:4px; flex-shrink:0;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,0.2);
+  }
+  /* Pickr 暗色浮层适配 */
+  .cc-pkr.pcr-app {
+    background:#1b1b28 !important; border:1px solid rgba(255,255,255,0.12);
+    border-radius:12px; box-shadow:0 14px 40px rgba(0,0,0,0.55);
+  }
+  .cc-pkr .pcr-interaction input {
+    background:#252536 !important; color:#e8e8f0 !important;
+    border:1px solid rgba(255,255,255,0.14) !important; border-radius:6px;
+  }
+  .cc-pkr .pcr-interaction .pcr-save { background:#7c5cff !important; color:#fff !important; }
+  .cc-pkr .pcr-interaction .pcr-cancel {
+    background:transparent !important; color:#b8b8c8 !important;
+    border:1px solid rgba(255,255,255,0.14) !important;
+  }
+  .cc-pkr .pcr-swatches > button { border-radius:5px; }
   .custom-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:9px; font-size:12px; color:var(--muted); }
   .custom-head label { display:flex; align-items:center; gap:5px; cursor:pointer; }
   .custom-head .pal-reset { margin-left:auto; }
@@ -319,8 +346,10 @@
                 <span class="swatch" data-color="#5fd700" style="background:#5fd700" title="#5fd700"></span>
                 <span class="swatch" data-color="#ff8700" style="background:#ff8700" title="#ff8700"></span>
                 <span class="swatch" data-color="#ff3b30" style="background:#ff3b30" title="#ff3b30"></span>
-                <input type="color" id="solidColor" value="#5fd7ff" title="自定义颜色">
-                <code id="solidColorHex">#5fd7ff</code>
+                <button type="button" class="color-btn" id="solidColor" title="自定义颜色">
+                  <span class="color-chip" id="solidColorChip" style="background:#5fd7ff"></span>
+                  <span id="solidColorHex">#5fd7ff</span>
+                </button>
               </div>
             </div>
             <div class="gradient-cfg" id="gradientCfg" style="display:none">
@@ -333,8 +362,15 @@
                 <span class="pill" data-grad="custom">自定义</span>
               </div>
               <div class="grad-custom" id="gradCustom" style="display:none">
-                <label>起 <input type="color" id="gradStart" value="#ff3b30"></label>
-                <label>终 <input type="color" id="gradEnd" value="#5856d6"></label>
+                <span class="color-hint" style="margin:0">起止色：</span>
+                <button type="button" class="color-btn" id="gradStart" title="起始颜色">
+                  <span class="color-chip" id="gradStartChip" style="background:#ff3b30"></span>
+                  <span id="gradStartHex">#ff3b30</span>
+                </button>
+                <button type="button" class="color-btn" id="gradEnd" title="结束颜色">
+                  <span class="color-chip" id="gradEndChip" style="background:#5856d6"></span>
+                  <span id="gradEndHex">#5856d6</span>
+                </button>
               </div>
             </div>
             <div class="custom-cfg" id="customCfg" style="display:none">
@@ -374,6 +410,7 @@
     <footer>cc-go-statusline · MIT License</footer>
   </div>
 
+<script src="vendor/pickr.min.js"></script>
 <script>
 const FIELDS = [
   { id:'dir',     label:'目录' },
@@ -831,9 +868,71 @@ document.querySelectorAll('#stylePills .pill').forEach(p => p.addEventListener('
   renderAll();
 }));
 
+// Pickr 取色器（离线打包在 vendor/），所有色块共用一套暗色浮层
+const PICKR_SWATCHES = ['#a8a8a8','#5fd7ff','#87afff','#af5fd7','#ff87d7','#5fd700','#ff8700','#ff3b30','#ffffff','#000000'];
+function pickrHex(color) {
+  if (!color || typeof color.toHEXA !== 'function') return null;
+  const m = String(color.toHEXA().toString()).match(/^#([0-9a-f]{6})/i);
+  return m ? '#' + m[1].toLowerCase() : null;
+}
+function createColorPicker(trigger, { getColor, getRaw, swatches, onChange }) {
+  const pickr = Pickr.create({
+    el: trigger,
+    useAsButton: true,
+    theme: 'classic',
+    appClass: 'cc-pkr',
+    lockOpacity: true,
+    comparison: true,
+    closeOnScroll: true,
+    position: 'bottom-start',
+    default: hex6(getColor()) || '#000000',
+    swatches: swatches || PICKR_SWATCHES,
+    components: {
+      preview: true,
+      opacity: false,
+      hue: true,
+      interaction: { hex: true, input: true, save: true, cancel: true, clear: false, rgba: false, hsla: false, hsva: false, cmyk: false },
+    },
+  });
+  let baseRaw = null;
+  let saved = false;
+  pickr.on('show', () => {
+    saved = false;
+    baseRaw = getRaw();
+    pickr.setColor(hex6(getColor()) || '#000000', true);
+  });
+  pickr.on('change', (color) => {
+    const h = pickrHex(color);
+    if (h) onChange(h);
+  });
+  pickr.on('save', (color) => {
+    saved = true;
+    const h = pickrHex(color);
+    if (h) onChange(h);
+    pickr.hide();
+  });
+  pickr.on('swatchselect', (color) => {
+    saved = true;
+    const h = pickrHex(color);
+    if (h) onChange(h);
+    pickr.hide();
+  });
+  pickr.on('cancel', () => { onChange(baseRaw); });
+  pickr.on('hide', () => { if (!saved) onChange(baseRaw); });
+  return pickr;
+}
+function destroyPicker(p) {
+  if (!p) return;
+  try {
+    const root = p.getRoot();
+    p.destroy();
+    if (root && root.app && root.app.parentNode) root.app.parentNode.removeChild(root.app);
+  } catch (e) { /* ignore */ }
+}
+
 // 纯色：预设色块 + 调色盘取色
 function updateSolidUI() {
-  $('solidColor').value = state.solidColor;
+  $('solidColorChip').style.background = state.solidColor;
   $('solidColorHex').textContent = state.solidColor;
   document.querySelectorAll('#solidSwatches .swatch').forEach(s =>
     s.classList.toggle('active', (s.dataset.color || '').toLowerCase() === state.solidColor.toLowerCase()));
@@ -847,12 +946,40 @@ function setSolidColor(c) {
   renderOutput();
 }
 document.querySelectorAll('#solidSwatches .swatch').forEach(s => s.addEventListener('click', () => setSolidColor(s.dataset.color)));
-$('solidColor').addEventListener('input', () => setSolidColor($('solidColor').value));
+createColorPicker($('solidColor'), {
+  getColor: () => state.solidColor,
+  getRaw: () => state.solidColor,
+  onChange: (c) => { if (typeof c === 'string') setSolidColor(c); },
+});
 
-$('gradStart').addEventListener('input', () => { state.gradStart = $('gradStart').value; renderPreview(); renderOutput(); });
-$('gradEnd').addEventListener('input', () => { state.gradEnd = $('gradEnd').value; renderPreview(); renderOutput(); });
+// 渐变起止色取色器
+function updateGradColorUI(which) {
+  const isStart = which === 'start';
+  const val = isStart ? state.gradStart : state.gradEnd;
+  const cap = isStart ? 'Start' : 'End';
+  const chip = $('grad' + cap + 'Chip'), hex = $('grad' + cap + 'Hex');
+  if (chip) chip.style.background = val;
+  if (hex) hex.textContent = val;
+}
+function makeGradPicker(id, which) {
+  createColorPicker($(id), {
+    getColor: () => which === 'start' ? state.gradStart : state.gradEnd,
+    getRaw: () => which === 'start' ? state.gradStart : state.gradEnd,
+    onChange: (c) => {
+      const v = hex6(c);
+      if (!v) return;
+      if (which === 'start') state.gradStart = v; else state.gradEnd = v;
+      updateGradColorUI(which);
+      renderPreview();
+      renderOutput();
+    },
+  });
+}
+makeGradPicker('gradStart', 'start');
+makeGradPicker('gradEnd', 'end');
 
 // 自由搭配：逐字段配色，可亮暗共用或分开配
+let palettePickers = [];
 function setPaletteColor(key, hex) {
   const c = hex6(hex);
   if (!c) return;
@@ -866,42 +993,66 @@ function setPaletteColor(key, hex) {
 function renderPaletteUI() {
   const el = $('paletteFields');
   if (!el) return;
+  palettePickers.forEach(destroyPicker);
+  palettePickers = [];
   el.innerHTML = '';
   const theme = state.paletteTheme;
-  const active = state.palette[theme] || {};
-  for (const f of PALETTE_FIELDS) {
+  const makeRow = (f) => {
     const row = document.createElement('div');
     row.className = 'pal-row';
     const name = document.createElement('span');
     name.className = 'pal-name';
     name.textContent = f.label;
-    const input = document.createElement('input');
-    input.type = 'color';
-    input.value = hex6(active[f.key]) || defaultPaletteColor(f.key, theme);
-    input.title = '点击选色';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'color-btn';
+    trigger.title = '点击选色';
+    const chip = document.createElement('span');
+    chip.className = 'color-chip';
+    const hexText = document.createElement('span');
+    trigger.append(chip, hexText);
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'pal-reset';
-    reset.textContent = active[f.key] ? '重置' : '默认';
-    reset.disabled = !active[f.key];
     reset.title = '恢复默认（跟随主题色）';
-    input.addEventListener('input', () => {
-      setPaletteColor(f.key, input.value);
-      reset.textContent = '重置';
-      reset.disabled = false;
+    const paint = () => {
+      const raw = state.palette[theme] && state.palette[theme][f.key];
+      const shown = hex6(raw) || defaultPaletteColor(f.key, theme);
+      chip.style.background = shown;
+      hexText.textContent = shown;
+      reset.textContent = raw ? '重置' : '默认';
+      reset.disabled = !raw;
+    };
+    const apply = (c) => {
+      const cur = state.palette[theme] || {};
+      if (c === null || c === undefined) {
+        delete cur[f.key];
+        if (state.paletteLinked) delete state.palette[theme === 'dark' ? 'light' : 'dark'][f.key];
+      } else if (hex6(c)) {
+        setPaletteColor(f.key, c);
+      } else if (typeof c === 'string') {
+        cur[f.key] = c;   // 取消时还原 config 里已有的高级写法（渐变/darken 等）
+      }
+      paint();
       renderPreview();
       renderOutput();
-    });
+    };
+    paint();
     reset.addEventListener('click', () => {
-      delete state.palette[theme][f.key];
-      if (state.paletteLinked) delete state.palette[theme === 'dark' ? 'light' : 'dark'][f.key];
+      apply(null);
       syncStyleUI();
-      renderPreview();
-      renderOutput();
     });
-    row.append(name, input, reset);
-    el.appendChild(row);
-  }
+    const pickr = createColorPicker(trigger, {
+      getColor: () => hex6(state.palette[theme] && state.palette[theme][f.key]) || defaultPaletteColor(f.key, theme),
+      getRaw: () => (state.palette[theme] && state.palette[theme][f.key]) || null,
+      onChange: apply,
+    });
+    palettePickers.push(pickr);
+    row.append(name, trigger, reset);
+    return row;
+  };
+  PALETTE_FIELDS.forEach(f => el.appendChild(makeRow(f)));
+
   const hint = document.createElement('div');
   hint.className = 'pal-hint';
   hint.textContent = '点「默认」重置该字段；圆点 ● 固定绿/橙/红状态色';
@@ -991,8 +1142,8 @@ async function loadExistingConfig() {
     // 同步 pill active 与渐变起止色 input
     document.querySelectorAll('#stylePills .pill').forEach(p => p.classList.toggle('active', p.dataset.style === state.style));
     document.querySelectorAll('#gradPills .pill').forEach(p => p.classList.toggle('active', p.dataset.grad === state.gradPreset));
-    if ($('gradStart')) $('gradStart').value = state.gradStart;
-    if ($('gradEnd')) $('gradEnd').value = state.gradEnd;
+    updateGradColorUI('start');
+    updateGradColorUI('end');
   } catch (e) { /* 静态页无 /config，保持默认 */ }
 }
 
