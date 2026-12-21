@@ -31,10 +31,10 @@
     font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     min-height:100vh; display:flex; flex-direction:column; align-items:center;
   }
-  .page { width:100%; max-width:1360px; padding:0 28px; display:flex; flex-direction:column; min-height:100vh; }
+  .page { width:100%; max-width:1360px; padding:0 28px; display:flex; flex-direction:column; height:100vh; }
 
   /* ===== 头部（紧凑） ===== */
-  header { text-align:center; padding:28px 0 22px; }
+  header { text-align:center; padding:20px 0 16px; flex-shrink:0; }
   .logo {
     display:inline-flex; align-items:center; gap:9px;
     font-family:"Cascadia Mono","Consolas",monospace; font-size:12px; color:var(--muted);
@@ -52,9 +52,22 @@
   .sub { color:var(--muted); font-size:13px; margin-top:9px; }
 
   /* ===== 双栏 ===== */
-  .layout { flex:1; display:flex; gap:22px; align-items:flex-start; }
-  .left  { flex:1.15; min-width:0; display:flex; flex-direction:column; gap:14px; }
-  .right { flex:1;   min-width:0; display:flex; flex-direction:column; gap:14px; }
+  .layout { flex:1; min-height:0; display:flex; gap:22px; align-items:flex-start; }
+  .left  {
+    flex:1.15; min-width:0; display:flex; flex-direction:column; gap:14px;
+    overflow:hidden; padding-right:4px;
+  }
+  /* 高度由 JS 按右栏内容高度计算并同步给左右两栏，两个终端等分 */
+  .left > .terminal { flex:1 1 0; min-height:0; }
+  .left .tbody { min-height:0; }
+  .right {
+    flex:1; min-width:0; display:flex; flex-direction:column; gap:14px;
+    overflow-y:auto; padding-right:6px;
+    scrollbar-width:thin; scrollbar-color:rgba(157,123,255,0.3) transparent;
+  }
+  .left::-webkit-scrollbar, .right::-webkit-scrollbar { width:8px; }
+  .left::-webkit-scrollbar-thumb, .right::-webkit-scrollbar-thumb { background:rgba(157,123,255,0.3); border-radius:4px; }
+  .left::-webkit-scrollbar-track, .right::-webkit-scrollbar-track { background:transparent; }
 
   /* ===== 终端 ===== */
   .terminal {
@@ -75,7 +88,7 @@
   .tbody {
     display:flex; flex-direction:column; padding:13px 17px 0;
     font-family:"Cascadia Mono","Consolas","Sarasa Mono SC",monospace;
-    min-height:225px;
+    flex:1; min-height:225px;
   }
   .tcontent { flex:1; font-size:13px; line-height:1.9; }
   .welcome { opacity:.5; }
@@ -101,8 +114,8 @@
   .terminal.light .statusline { border-top-color:#eeeae3; }
 
   /* ===== 配置面板（右栏） ===== */
-  .config { padding:18px 20px; border-radius:13px; background:var(--panel); border:1px solid var(--border); }
-  .cfg-block + .cfg-block { margin-top:18px; padding-top:18px; border-top:1px solid var(--border); }
+  .config { padding:16px 18px; border-radius:13px; background:var(--panel); border:1px solid var(--border); }
+  .cfg-block + .cfg-block { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
   .cfg-label { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:11px; display:block; }
   .statusline-editor {
     display:flex; flex-wrap:wrap; align-items:center; gap:7px;
@@ -225,10 +238,20 @@
   }
   .pal-reset:hover:not(:disabled) { color:var(--fg); border-color:var(--border-hi); }
   .pal-reset:disabled { opacity:.35; cursor:default; }
-  .pal-grid .pal-hint { grid-column:1 / -1; font-size:11px; color:var(--dim); margin-top:2px; }
+  .pal-hint { font-size:11px; color:var(--dim); margin-top:8px; }
+  .pal-details { margin-top:10px; }
+  .pal-details summary {
+    cursor:pointer; font-size:12px; color:var(--muted); padding:6px 0;
+    user-select:none; outline:none;
+  }
+  .pal-details summary:hover { color:var(--fg); }
+  .pal-details[open] summary { margin-bottom:6px; }
 
   /* ===== 一键生效（仅 http:// 下显示）+ 输出 ===== */
-  .apply-row { margin-top:14px; }
+  .apply-row {
+    position:sticky; bottom:0; z-index:5; margin-top:auto; padding:12px 0 0;
+    background:linear-gradient(180deg, rgba(8,8,15,0), rgba(8,8,15,0.94) 38%);
+  }
   .apply-btn {
     width:100%; padding:13px 0; font-size:14px; font-weight:600; cursor:pointer;
     border:none; border-radius:11px; color:#0a0a12;
@@ -267,13 +290,19 @@
   .copy.ok { background:rgba(52,211,153,0.15); color:#6ee7b7; border-color:rgba(52,211,153,0.4); }
   .hint { font-size:11px; color:var(--dim); line-height:1.6; text-align:center; }
   .hint code { color:#93c5fd; }
-  footer { text-align:center; padding:22px 0 30px; color:var(--dim); font-size:11px; margin-top:auto;
-    font-family:"Cascadia Mono","Consolas",monospace; letter-spacing:.3px; }
+  footer { text-align:center; padding:10px 0 12px; color:var(--dim); font-size:11px; margin-top:auto;
+    font-family:"Cascadia Mono","Consolas",monospace; letter-spacing:.3px; flex-shrink:0; }
 
-  /* 窄屏：单栏回退 */
+  /* 窄屏：单栏回退，允许整页滚动 */
   @media (max-width: 880px) {
-    .layout { flex-direction:column; }
-    .left, .right { flex:none; width:100%; }
+    .page { height:auto; padding-bottom:20px; }
+    .layout { flex-direction:column; align-items:stretch; }
+    .left, .right {
+      flex:none; width:100%; height:auto !important; overflow:visible;
+      padding-right:0;
+    }
+    .left > .terminal { flex:none; }
+    .apply-row { position:static; background:none; margin-top:2px; }
   }
 </style>
 </head>
@@ -382,13 +411,9 @@
                 </div>
                 <button type="button" class="pal-reset" id="paletteResetAll">全部恢复默认</button>
               </div>
-              <div class="pal-grid" id="paletteFields"></div>
+              <div id="paletteFields"></div>
             </div>
           </div>
-        </div>
-
-        <div class="apply-row" id="applyRow" style="display:none">
-          <button class="apply-btn" id="applyBtn">一键生效</button>
         </div>
 
         <div class="out">
@@ -404,6 +429,10 @@
           </div>
         </div>
         <div class="hint">预设默认跟随 Claude Code 的 <code>theme</code>；纯色 / 渐变 / 自由搭配按所选颜色</div>
+
+        <div class="apply-row" id="applyRow" style="display:none">
+          <button class="apply-btn" id="applyBtn">一键生效</button>
+        </div>
       </div>
     </div>
 
@@ -812,7 +841,36 @@ function renderOutput() {
   $('jsonOut').textContent = json;
   const b64 = btoa(unescape(encodeURIComponent(json)));
   $('cmdOut').textContent = `cc-go-statusline set '${b64}'`;
+  scheduleFit();
 }
+
+// 两栏高度同步：右栏按内容自然高度（下限 540、上限 760，且不超过可用高度），
+// 左右设为同一高度；两个终端等分左栏，底部与右栏自动齐平，左栏不滚动
+let fitRaf = 0;
+function scheduleFit() {
+  cancelAnimationFrame(fitRaf);
+  fitRaf = requestAnimationFrame(fitColumns);
+}
+function fitColumns() {
+  const layout = document.querySelector('.layout');
+  const left = document.querySelector('.left');
+  const right = document.querySelector('.right');
+  if (!layout || !left || !right) return;
+  if (window.matchMedia('(max-width: 880px)').matches) {
+    left.style.height = '';
+    right.style.height = '';
+    return;
+  }
+  const scrollTop = right.scrollTop;
+  right.style.height = 'auto';
+  const contentH = right.scrollHeight;
+  const h = Math.round(Math.min(layout.clientHeight, 760, Math.max(540, contentH)));
+  right.style.height = h + 'px';
+  left.style.height = h + 'px';
+  right.scrollTop = scrollTop;
+}
+window.addEventListener('resize', scheduleFit);
+window.addEventListener('load', scheduleFit);
 function copy(text, btn) {
   const done = () => { btn.textContent = '已复制 ✓'; btn.classList.add('ok');
     setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('ok'); }, 1500); };
@@ -990,6 +1048,7 @@ function setPaletteColor(key, hex) {
     state.palette[state.paletteTheme][key] = c;
   }
 }
+let paletteStatusOpen = false;
 function renderPaletteUI() {
   const el = $('paletteFields');
   if (!el) return;
@@ -1051,7 +1110,25 @@ function renderPaletteUI() {
     row.append(name, trigger, reset);
     return row;
   };
-  PALETTE_FIELDS.forEach(f => el.appendChild(makeRow(f)));
+  const INFO_KEYS = new Set(['dir', 'model', 'time', 'branch', 'quota', 'sep']);
+  const infoGrid = document.createElement('div');
+  infoGrid.className = 'pal-grid';
+  PALETTE_FIELDS.filter(f => INFO_KEYS.has(f.key)).forEach(f => infoGrid.appendChild(makeRow(f)));
+  el.appendChild(infoGrid);
+
+  // 状态色（占用三档 + 思考强度五档）默认折叠，省高度
+  const details = document.createElement('details');
+  details.className = 'pal-details';
+  details.open = paletteStatusOpen;
+  details.addEventListener('toggle', () => { paletteStatusOpen = details.open; scheduleFit(); });
+  const summary = document.createElement('summary');
+  summary.textContent = '状态色（占用 低/中/高 · 思考强度 5 档）';
+  details.appendChild(summary);
+  const statusGrid = document.createElement('div');
+  statusGrid.className = 'pal-grid';
+  PALETTE_FIELDS.filter(f => !INFO_KEYS.has(f.key)).forEach(f => statusGrid.appendChild(makeRow(f)));
+  details.appendChild(statusGrid);
+  el.appendChild(details);
 
   const hint = document.createElement('div');
   hint.className = 'pal-hint';
@@ -1151,6 +1228,7 @@ async function loadExistingConfig() {
   await loadExistingConfig();
   syncStyleUI();
   renderAll();
+  scheduleFit();
 })();
 </script>
 </body>
