@@ -37,6 +37,7 @@ const CONFIG_DIR  = path.join(os.homedir(), '.config', 'cc-go-statusline');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
 const CACHE_FILE  = path.join(CONFIG_DIR, 'usage-cache.json');
 const LOCK_FILE   = path.join(CONFIG_DIR, 'usage-cache.lock');
+const PREV_FILE   = path.join(CONFIG_DIR, 'prev-statusline.json');   // 覆盖前的原 statusLine，uninstall 时还原
 const GO_USAGE_URL = 'https://opencode.ai/inference/go/v1/usage';
 const CACHE_TTL  = 60 * 1000;
 const LOCK_TTL   = 15 * 1000;
@@ -44,6 +45,84 @@ const LOCK_TTL   = 15 * 1000;
 function readConfig() {
   try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); }
   catch (e) { return null; }
+}
+
+// 生成指向当前脚本的绝对命令（node 绝对路径 + 脚本绝对路径），不依赖 shell PATH
+function buildSelfCommand() {
+  const quote = (p) => '"' + String(p).replace(/"/g, '\\"') + '"';
+  return quote(process.execPath) + ' ' + quote(__filename);
+}
+
+// Claude Code 只认 ~/.claude/settings.json 的 statusLine，不读 config.json，所以写配置时顺手接入
+// 返回 { ok, changed, old, warning }；失败只警告不阻断 config.json 写入
+function ensureStatusLine() {
+  const command = buildSelfCommand();
+  const settingsPath = path.join(os.homedir(), '.claude', 'settings.json');
+  let s = {};
+  let exists = false;
+  try {
+    const raw = fs.readFileSync(settingsPath, 'utf8').trim();
+    if (raw) { s = JSON.parse(raw); exists = true; }
+  } catch (e) {
+    if (e.code === 'ENOENT') {
+      exists = false;
+    } else {
+      return { ok: false, changed: false, warning: '~/.claude/settings.json 解析失败，未接入 statusLine：' + e.message };
+    }
+  }
+  if (!s || typeof s !== 'object' || Array.isArray(s)) {
+    return { ok: false, changed: false, warning: '~/.claude/settings.json 不是对象，未接入 statusLine' };
+  }
+  const cur = s.statusLine;
+  if (cur && cur.type === 'command' && cur.command === command) {
+    return { ok: true, changed: false };
+  }
+  const isOurs = !!(cur && typeof cur.command === 'string' && cur.command.includes('cc-go-statusline'));
+  const old = !isOurs && cur && typeof cur.command === 'string' ? cur.command : null;
+  s.statusLine = { type: 'command', command };
+  try {
+    if (!exists) fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+    fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2) + '\n', exists ? {} : { mode: 0o600 });
+  } catch (e) {
+    return { ok: false, changed: false, warning: '写入 ~/.claude/settings.json 失败：' + e.message };
+  }
+  // 覆盖非本工具的 statusLine 时记录原值，供 uninstall 还原；本工具自己的旧命令不记
+  if (!isOurs) {
+    try {
+      fs.mkdirSync(CONFIG_DIR, { recursive: true });
+      fs.writeFileSync(PREV_FILE, JSON.stringify({ statusLine: cur && typeof cur === 'object' ? cur : null }, null, 2));
+    } catch (e) { /* 备份失败不阻断接入 */ }
+  }
+  return { ok: true, changed: true, old };
+}
+
+// 读取覆盖前保存的原 statusLine（无则 null）
+function readPrevStatusLine() {
+  try {
+    const j = JSON.parse(fs.readFileSync(PREV_FILE, 'utf8'));
+    const p = j && j.statusLine;
+    if (p && typeof p === 'object' && typeof p.command === 'string' && p.command.trim() &&
+        !p.command.includes('cc-go-statusline')) return p;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+// cc-go-statusline install：npm install -g 时由 postinstall 自动调用，把 statusLine 接入 settings.json
+function install() {
+  // 本地 npm install（非 -g）不碰全局 settings；手动运行本命令照常执行
+  if (process.env.npm_lifecycle_event === 'postinstall' && process.env.npm_config_global !== 'true') {
+    process.exit(0);
+  }
+  const r = ensureStatusLine();
+  if (r.changed) {
+    console.log('✓ 已接入 ~/.claude/settings.json 的 statusLine' + (r.old ? '（原指向：' + r.old + '）' : ''));
+    console.log('  运行 cc-go-statusline config 配置；重启 Claude Code 生效');
+  } else if (r.ok) {
+    console.log('· ~/.claude/settings.json 的 statusLine 已指向 cc-go-statusline');
+  } else if (r.warning) {
+    console.warn('⚠ ' + r.warning);
+  }
+  process.exit(0);
 }
 
 // cc-go-statusline set '<json 或 base64>' → 写入 config.json
@@ -65,6 +144,13 @@ function applyConfig(input) {
     fs.mkdirSync(CONFIG_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2));
     console.log('✓ 配置已写入 ' + CONFIG_FILE);
+    const r = ensureStatusLine();
+    if (r.changed) {
+      console.log('✓ statusLine 已接入 ~/.claude/settings.json' + (r.old ? '（原指向：' + r.old + '）' : ''));
+      console.log('  重启 Claude Code 生效');
+    } else if (r.warning) {
+      console.error('⚠ ' + r.warning);
+    }
     process.exit(0);
   } catch (e) {
     console.error('✗ 配置解析失败：' + e.message);
@@ -72,16 +158,23 @@ function applyConfig(input) {
   }
 }
 
-// cc-go-statusline uninstall：清理本包引入的所有痕迹（settings.json 的 statusLine + ~/.config 目录）
+// cc-go-statusline uninstall：清理本包引入的所有痕迹（settings.json 的 statusLine 还原/移除 + ~/.config 目录）
 function uninstall() {
   const settingsPath = path.join(os.homedir(), '.claude', 'settings.json');
   try {
     const s = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     if (s.statusLine && typeof s.statusLine.command === 'string' &&
         s.statusLine.command.includes('cc-go-statusline')) {
-      delete s.statusLine;
-      fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2) + '\n');
-      console.log('✓ 已移除 ' + settingsPath + ' 的 statusLine');
+      const prev = readPrevStatusLine();
+      if (prev) {
+        s.statusLine = prev;
+        fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2) + '\n');
+        console.log('✓ 已还原 ' + settingsPath + ' 的原 statusLine：' + prev.command);
+      } else {
+        delete s.statusLine;
+        fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2) + '\n');
+        console.log('✓ 已移除 ' + settingsPath + ' 的 statusLine');
+      }
     } else {
       console.log('· settings.json 没有指向 cc-go-statusline 的 statusLine，跳过');
     }
@@ -146,8 +239,9 @@ function serveConfig() {
           const merged = Object.assign({}, existing, cfg);   // 合并，不覆盖 token/theme
           fs.mkdirSync(CONFIG_DIR, { recursive: true });
           fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2));
+          const r = ensureStatusLine();
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ ok: true }));
+          res.end(JSON.stringify({ ok: true, statusLine: r.ok, warning: r.warning || null }));
         } catch (e) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: false, error: e.message }));
@@ -689,13 +783,17 @@ token 优先级（从高到低）：
   { "token": "oc_sk_xxx", "theme": "dark", "segments": ["dir","model","effort","context","quota","branch"], "style": "mono" }
 
 子命令：
-  cc-go-statusline set '<json>'   写入配置（合并，不覆盖已有字段）
-  cc-go-statusline uninstall      清理本包引入的 statusLine 与 ~/.config 目录
+  cc-go-statusline config        打开配置器（点「一键生效」写入配置）
+  cc-go-statusline install       接入 ~/.claude/settings.json 的 statusLine（npm -g 安装时自动执行）
+  cc-go-statusline set '<json>'   写入配置并自动接入 ~/.claude/settings.json 的 statusLine
+  cc-go-statusline uninstall      移除 settings.json 的 statusLine 与 ~/.config 目录（卸载前运行）
   cc-go-statusline --version      版本号
 `);
 }
 
-if (args[0] === 'set') {
+if (args[0] === 'install') {
+  install();
+} else if (args[0] === 'set') {
   applyConfig(args[1]);
 } else if (args[0] === 'uninstall') {
   uninstall();

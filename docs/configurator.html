@@ -668,9 +668,10 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       });
       const data = await res.json();
       if (data.ok) {
-        btn.textContent = '✓ 已生效';
-        btn.classList.add('ok');
-        setTimeout(() => { btn.textContent = '一键生效'; btn.classList.remove('ok'); btn.disabled = false; }, 2000);
+        btn.textContent = data.warning ? '⚠ 已写入配置，状态栏接入失败' : '✓ 已写入并接入，重启生效';
+        if (!data.warning) btn.classList.add('ok');
+        if (data.warning) console.warn(data.warning);
+        setTimeout(() => { btn.textContent = '一键生效'; btn.classList.remove('ok'); btn.disabled = false; }, 2500);
       } else {
         btn.textContent = '✗ ' + (data.error || '写入失败');
         btn.disabled = false;

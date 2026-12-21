@@ -23,6 +23,7 @@
     "anthropic"
   ],
   "scripts": {
-    "test": "node bin/cc-go-statusline.js --help"
+    "test": "node bin/cc-go-statusline.js --help",
+    "postinstall": "node bin/cc-go-statusline.js install"
   }
 }

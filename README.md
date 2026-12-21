@@ -33,9 +33,17 @@ omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ 5h 2% �
 npm install -g cc-go-statusline
 ```
 
+安装时会自动把 `statusLine` 接入 `~/.claude/settings.json`，重启 Claude Code 即生效，无需手动改配置。
+
 ## 快速开始
 
-在 `~/.claude/settings.json` 加：
+安装后直接进入配置：
+
+```bash
+cc-go-statusline config
+```
+
+如果想额外配置 `refreshInterval`（每 10 秒定时刷新，Claude Code 2.1.97+）或自定义 `command`，可手动改 `~/.claude/settings.json`：
 
 ```json
 {
@@ -47,7 +55,7 @@ npm install -g cc-go-statusline
 }
 ```
 
-`refreshInterval` 让状态栏每 10 秒定时刷新（Claude Code 2.1.97+）：改了配置后**老会话也能很快生效**，Go 额度这类动态数据也更实时。不设的话，状态栏只在「会话启动 / 新消息」等事件时刷新，空闲的老会话不会自动更新。
+`refreshInterval` 让状态栏每 10 秒定时刷新：改了配置后**老会话也能很快生效**，Go 额度这类动态数据也更实时。不设的话，状态栏只在「会话启动 / 新消息」等事件时刷新，空闲的老会话不会自动更新。
 
 不想全局安装，也可以零安装跑：
 
@@ -65,7 +73,7 @@ npm install -g cc-go-statusline
 cc-go-statusline config
 ```
 
-自动打开浏览器配置器：点选字段、拖排序、选配色（含整行渐变），改完点「**一键生效**」直接写入配置，不用手动复制命令。
+自动打开浏览器配置器：点选字段、拖排序、选配色（含整行渐变），改完点「**一键生效**」直接写入配置并自动接入 `~/.claude/settings.json` 的 `statusLine`，重启 Claude Code 生效。
 
 不起服务的话，也可以直接浏览器打开 `docs/configurator.html`，用「复制到终端执行」方式落地。
 
@@ -161,7 +169,7 @@ npm uninstall -g cc-go-statusline   # 删除命令本身
 
 `cc-go-statusline uninstall` 会自动清理：
 
-- `~/.claude/settings.json` 里的 `statusLine`（仅当 command 指向本包）
+- `~/.claude/settings.json` 里的 `statusLine`（仅当 command 指向本包；若安装前原本有别的 statusLine，会自动还原）
 - `~/.config/cc-go-statusline/`（配置 + 额度缓存）
 
 ## 项目结构
