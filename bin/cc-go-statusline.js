@@ -497,25 +497,64 @@ function detectTheme() {
   return 'dark'; // auto / 无 theme → 默认暗色
 }
 
+const STYLES = ['default', 'solid', 'gradient', 'colorful', 'custom', 'mono'];
 function detectStyle() {
   const cfg = readConfig();
-  if (cfg && PALETTES[cfg.style]) return cfg.style;
+  if (cfg && STYLES.includes(cfg.style)) return cfg.style;
   return 'default';
 }
 
 // palette 命名色覆盖（用户字段名 → 内部 key）
 const PALETTE_KEYMAP = {
-  dir: 'dir', model: 'model', branch: 'branch', quota: 'goLab', goLab: 'goLab', sep: 'sep',
+  dir: 'dir', model: 'model', branch: 'branch', time: 'time',
+  quota: 'goLab', goLab: 'goLab', sep: 'sep',
   context_low: 'ctxLow', context_mid: 'ctxMid', context_high: 'ctxHigh',
   effort_low: 'effLow', effort_medium: 'effMedium', effort_high: 'effHigh',
   effort_xhigh: 'effXhigh', effort_max: 'effMax',
 };
+
+// palette 支持扁平写法（暗/亮共用）和分主题写法 { dark: {...}, light: {...} }
+function paletteOverridesFor(palette, theme) {
+  const out = {};
+  if (!palette || typeof palette !== 'object') return out;
+  for (const [k, v] of Object.entries(palette)) {
+    if (k !== 'dark' && k !== 'light') out[k] = v;
+  }
+  const themed = palette[theme];
+  if (themed && typeof themed === 'object') Object.assign(out, themed);
+  return out;
+}
+
+// 纯色风格：整行所有字段统一一个颜色
+function fillPalette(c) {
+  return {
+    model:c, dir:c, goLab:c, branch:c, time:c, sep:c,
+    ctxLow:c, ctxMid:c, ctxHigh:c,
+    effLow:c, effMedium:c, effHigh:c, effXhigh:c, effMax:c,
+  };
+}
+
 function resolvePalette() {
   const cfg = readConfig();
-  const base = (PALETTES[detectStyle()] || PALETTES.mono)[detectTheme()] || PALETTES.mono.dark;
+  const theme = detectTheme();
+  const style = detectStyle();
+  let base;
+  if (style === 'solid') {
+    const c = cfg ? parseColor(cfg.color) : null;
+    base = (typeof c === 'string' || typeof c === 'number')
+      ? fillPalette(c)
+      : (PALETTES.default[theme] || PALETTES.default.dark);
+  } else if (style === 'custom') {
+    base = PALETTES.default[theme] || PALETTES.default.dark;
+  } else {
+    base = (PALETTES[style] || PALETTES.default)[theme] || PALETTES.default.dark;
+  }
   const P = Object.assign({}, base);
-  if (cfg && cfg.palette && typeof cfg.palette === 'object') {
-    for (const [k, v] of Object.entries(cfg.palette)) {
+  if (P.time === undefined) P.time = P.goLab;   // 旧预设没有 time 字段时沿用额度标签色
+  // palette 只用于自由搭配（legacy 的 colorful/mono 保留兼容）；切回默认/渐变时忽略残留的旧 palette
+  const allowPalette = style === 'custom' || style === 'colorful' || style === 'mono';
+  if (allowPalette && cfg && cfg.palette && typeof cfg.palette === 'object') {
+    for (const [k, v] of Object.entries(paletteOverridesFor(cfg.palette, theme))) {
       const target = PALETTE_KEYMAP[k] || k;
       if (target in P) {
         const parsed = parseColor(v);
@@ -532,6 +571,7 @@ const MODEL  = P.model;
 const DIR    = P.dir;
 const GO_LAB = P.goLab;
 const BRANCH = P.branch;
+const TIME   = P.time;
 const SEPC   = P.sep;
 
 const SEP = ' ' + colorCode(SEPC) + '│' + RESET + ' ';
@@ -703,7 +743,7 @@ function segBranch(data) {
 function segTime() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
-  return paintColor(GO_LAB, pad(d.getHours()) + ':' + pad(d.getMinutes()));
+  return paintColor(TIME, pad(d.getHours()) + ':' + pad(d.getMinutes()));
 }
 
 const SEGMENT_FNS = {

@@ -17,8 +17,8 @@ project │ deepseek-v4.1-flash high │ 14:23 │ ● 37% │ 5h 2% · 7d 9% ·
 - OpenCode Go 额度 60s 缓存 + 后台子进程刷新，不卡渲染
 - 上下文百分比前带状态圆点 `●`：<50% 绿、50–79% 橙、≥80% 红
 - git 分支实时读取（含 ↑↓ 领先落后、`*` 未提交），非 git 目录自动隐藏
-- 默认灰跟随 Claude Code 主题色；另支持整行渐变（彩虹/紫蓝/黄昏/极光/自定义）和多彩
-- 可视化配置器：字段显隐、拖拽排序、换行点、配色选择，点「一键生效」直接落地
+- 四套配色风格：预设默认（跟随 Claude Code 主题色）、纯色、渐变（彩虹/紫蓝/黄昏/极光/自定义）、自由搭配（逐字段配色，暗/亮可分开）
+- 可视化配置器：字段显隐、拖拽排序、换行点、配色选择（含调色盘与逐字段取色），点「一键生效」直接落地
 
 ## 安装
 
@@ -44,7 +44,7 @@ cc-go-statusline config
 会启动本地服务并打开浏览器配置器：
 
 1. 点选显示/隐藏字段、拖拽排序、插入换行点 `⏎`
-2. 选择配色风格（默认灰 / 整行渐变 / 多彩）
+2. 选择配色风格（预设默认 / 纯色 / 渐变 / 自由搭配）
 3. 点「**一键生效**」——写入 `~/.config/cc-go-statusline/config.json`，并同步确保 `statusLine` 已接入
 
 有 `refreshInterval: 10` 时最多 10 秒自动刷新；没有就重启 Claude Code。
@@ -89,17 +89,26 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 
 ### 配色
 
-**1. 预设风格 `style`**
+四种风格 `style`：
 
-| 值 | 效果 |
-| --- | --- |
-| `default`（默认） | 默认灰：主文字继承 Claude Code 状态栏主题色（暗/亮/auto 自动跟随），分隔符取输入框边线色 |
-| `gradient` | 整行渐变（忽略各字段色，整行逐字符插值） |
-| `colorful` | 多彩（目录青 / 模型紫 / 额度粉 / 分支绿） |
+| 值 | 名称 | 效果 | 配套字段 |
+| --- | --- | --- | --- |
+| `default`（默认） | 预设默认 | 主文字继承 Claude Code 状态栏主题色（暗/亮/auto 自动跟随），分隔符取输入框边线色 | — |
+| `solid` | 纯色 | 整行统一一个颜色（圆点 `●` 仍保持绿/橙/红状态色） | `color` |
+| `gradient` | 渐变 | 整行逐字符渐变（忽略各字段色） | `gradient` |
+| `custom` | 自由搭配 | 逐字段自定义；没配的字段回退到预设默认 | `palette` |
 
-> 旧配置里的 `style: "mono"` 仍兼容，但配置器不再提供该选项。
+> 旧配置里的 `colorful` / `mono` 和扁平 `palette` 仍兼容，但配置器不再提供这两个风格。
 
-**2. 整行渐变 `gradient`**（仅 `style: "gradient"` 时生效）
+**纯色 `solid`**
+
+```json
+{ "style": "solid", "color": "#5fd7ff" }
+```
+
+配置器里提供预设色块 + 自定义取色；不填或非法时回退预设默认。
+
+**渐变 `gradient`**
 
 ```json
 { "style": "gradient", "gradient": "rainbow" }
@@ -111,27 +120,27 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 { "style": "gradient", "gradient": ["#ff3b30", "#5856d6"] }
 ```
 
-**3. 命名色 `palette`**
+**自由搭配 `custom`**
 
-覆盖单个字段色（优先级高于预设风格）：
+`palette` 支持分主题 `dark` / `light` 两套，也兼容扁平写法（暗/亮共用；同时存在时分主题优先）：
 
 ```json
 {
+  "style": "custom",
   "palette": {
-    "dir": "#5fd7ff",
-    "model": { "gradient": ["#af5fd7", "#87afff"] },
-    "branch": "darken(#af5fd7, 20)"
+    "dark":  { "dir": "#5fd7ff", "model": "#af5fd7", "time": "#8a8a8a", "sep": "#585858" },
+    "light": { "dir": "#005faf", "model": "#5f00af", "time": "#777777", "sep": "#6c6c6c" }
   }
 }
 ```
 
-可覆盖：`dir` `model` `quota` `branch` `sep`、`context_low/mid/high`、`effort_low/medium/high/xhigh/max`。值支持：
+可覆盖：`dir` `model` `time` `branch` `quota`（额度标签）`sep`、`context_low/mid/high`（百分比低/中/高）、`effort_low/medium/high/xhigh/max`。值支持：
 
-- `"#hex"` 纯色
+- `"#hex"` 纯色（配置器取色器用这种）
 - `{ "gradient": ["#a", "#b"] }` 或 `"linear-gradient(#a, #b)"` 逐字符渐变
-- `"darken(#hex, 20)"` / `"lighten(#hex, 20)"` HSL 明暗派生
+- `"darken(#hex, 20)"` / `"lighten(#hex, 20)"` HSL 明暗派生（高级写法手改 config.json）
 
-**主题 `theme`**（可选）：`"dark"` 或 `"light"` 覆盖自动识别；不设则读 `~/.claude/settings.json` 的 `theme`（`auto` 时渐变/多彩按暗色处理；默认灰由 Claude Code 直接渲染主题色）。
+**主题 `theme`**（可选）：`"dark"` 或 `"light"` 覆盖自动识别；不设则读 `~/.claude/settings.json` 的 `theme`（`auto` 时渐变/自由搭配按暗色处理；预设默认由 Claude Code 直接渲染主题色）。
 
 ### 上下文圆点颜色
 
