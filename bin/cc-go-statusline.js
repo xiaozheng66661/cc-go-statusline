@@ -23,7 +23,6 @@ if (args.includes('--version') || args.includes('-v')) {
 
 const RESET = '\x1b[0m';
 const BOLD  = '\x1b[1m';
-const DIM   = '\x1b[2m';
 
 // 256 色前景
 const c256 = (n) => `\x1b[38;5;${n}m`;
@@ -308,17 +307,18 @@ const PALETTES = {
       effLow:'#777777', effMedium:'#777777', effHigh:'#777777', effXhigh:'#777777', effMax:'#777777',
     },
   },
-  // 默认灰：终端默认前景色 + dim（faint），与 Claude Code 默认状态栏完全一致
+  // 默认灰：主文字不指定颜色，继承 Claude Code 状态栏主题色（暗 #a8a8a8 / 亮 #5f5f5f，auto 自动跟随）；
+  // 分隔符取 Claude Code 输入框边线色；不用 SGR dim（会被主题色再叠一层变暗，且各终端表现不一致）
   default: {
     dark: {
-      model:DIM, dir:DIM, goLab:DIM, branch:DIM, sep:DIM,
-      ctxLow:DIM, ctxMid:DIM, ctxHigh:DIM,
-      effLow:DIM, effMedium:DIM, effHigh:DIM, effXhigh:DIM, effMax:DIM,
+      model:null, dir:null, goLab:null, branch:null, sep:'#888888',
+      ctxLow:null, ctxMid:null, ctxHigh:null,
+      effLow:null, effMedium:null, effHigh:null, effXhigh:null, effMax:null,
     },
     light: {
-      model:DIM, dir:DIM, goLab:DIM, branch:DIM, sep:DIM,
-      ctxLow:DIM, ctxMid:DIM, ctxHigh:DIM,
-      effLow:DIM, effMedium:DIM, effHigh:DIM, effXhigh:DIM, effMax:DIM,
+      model:null, dir:null, goLab:null, branch:null, sep:'#8a8a8a',
+      ctxLow:null, ctxMid:null, ctxHigh:null,
+      effLow:null, effMedium:null, effHigh:null, effXhigh:null, effMax:null,
     },
   },
   gradient: {
@@ -419,7 +419,7 @@ function parseColor(v) {
 function colorCode(v) {
   if (typeof v === 'number') return `\x1b[38;5;${v}m`;
   if (typeof v === 'string') {
-    if (v.startsWith('\x1b[')) return v;   // 已是 ANSI 码（如 DIM 默认色）
+    if (v.startsWith('\x1b[')) return v;   // 已是 ANSI 码（预设直接给转义序列）
     const rgb = hexToRgb(v);
     return rgb ? `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m` : '';
   }
@@ -428,6 +428,7 @@ function colorCode(v) {
 // 渲染：支持渐变（逐字符插值）与加粗
 function paintColor(v, text, bold) {
   if (text === null || text === undefined) return null;
+  if (v === null || v === undefined) return text;   // 不输出颜色 → 继承 Claude Code 状态栏主题色
   const pre = bold ? BOLD : '';
   if (v && typeof v === 'object' && v.gradient) return pre + gradientText(v.gradient, text);
   return pre + colorCode(v) + text + RESET;
@@ -526,8 +527,8 @@ const GO_LAB = P.goLab;
 const BRANCH = P.branch;
 const SEPC   = P.sep;
 
-const SEP = ' ' + DIM + colorCode(SEPC) + '│' + RESET + ' ';
-const DOT = ' ' + DIM + colorCode(SEPC) + '·' + RESET + ' ';
+const SEP = ' ' + colorCode(SEPC) + '│' + RESET + ' ';
+const DOT = ' ' + colorCode(SEPC) + '·' + RESET + ' ';
 
 // ---------- Go 额度缓存 ----------
 function readCache() {

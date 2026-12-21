@@ -118,7 +118,7 @@ cc-go-statusline config
 
 | 值 | 效果 |
 | --- | --- |
-| `default`（默认） | 默认灰（终端默认前景色 + dim，与 Claude Code 默认状态栏一致） |
+| `default`（默认） | 默认灰（主文字跟随 Claude Code 主题色，分隔符取输入框边线色） |
 | `gradient` | 整行渐变（从左到右逐字符渐变） |
 | `colorful` | 多彩（目录青 / 模型紫 / 额度粉 / 分支绿） |
 
