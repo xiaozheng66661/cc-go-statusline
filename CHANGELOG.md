@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/) 规范，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 新增
+- **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序，自由搭配色 `palette.cache`（默认沿用时间色）
+- **目录段精简**：子目录 ≤2 层完整显示，>2 层只留最后两层（`~/a/b/c/d/e/f` → `~/e/f`）；单个名字超 24 字符从头部精简保留尾部（`very-long-project-name` → `…long-project-name`）
+
 ## [0.3.0] - 2026-12-21
 
 ### 新增

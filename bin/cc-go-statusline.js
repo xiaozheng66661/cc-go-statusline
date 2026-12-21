@@ -523,7 +523,7 @@ function detectStyle() {
 
 // palette 命名色覆盖（用户字段名 → 内部 key）
 const PALETTE_KEYMAP = {
-  dir: 'dir', model: 'model', branch: 'branch', time: 'time',
+  dir: 'dir', model: 'model', branch: 'branch', time: 'time', cache: 'cache',
   quota: 'goLab', goLab: 'goLab', sep: 'sep',
   context_low: 'ctxLow', context_mid: 'ctxMid', context_high: 'ctxHigh',
   effort_low: 'effLow', effort_medium: 'effMedium', effort_high: 'effHigh',
@@ -545,7 +545,7 @@ function paletteOverridesFor(palette, theme) {
 // 纯色风格：整行所有字段统一一个颜色
 function fillPalette(c) {
   return {
-    model:c, dir:c, goLab:c, branch:c, time:c, sep:c,
+    model:c, dir:c, goLab:c, branch:c, time:c, cache:c, sep:c,
     ctxLow:c, ctxMid:c, ctxHigh:c,
     effLow:c, effMedium:c, effHigh:c, effXhigh:c, effMax:c,
   };
@@ -568,6 +568,7 @@ function resolvePalette() {
   }
   const P = Object.assign({}, base);
   if (P.time === undefined) P.time = P.goLab;   // 旧预设没有 time 字段时沿用额度标签色
+  if (P.cache === undefined) P.cache = P.time;  // 缓存沿用时间色
   // palette 只用于自由搭配（legacy 的 colorful/mono 保留兼容）；切回默认/渐变时忽略残留的旧 palette
   const allowPalette = style === 'custom' || style === 'colorful' || style === 'mono';
   if (allowPalette && cfg && cfg.palette && typeof cfg.palette === 'object') {
@@ -589,6 +590,7 @@ const DIR    = P.dir;
 const GO_LAB = P.goLab;
 const BRANCH = P.branch;
 const TIME   = P.time;
+const CACHE  = P.cache;
 const SEPC   = P.sep;
 
 const SEP = ' ' + colorCode(SEPC) + '│' + RESET + ' ';
@@ -667,8 +669,8 @@ function getCwd(data) {
 
 function truncate(s, max) {
   if (s.length <= max) return s;
-  const half = Math.floor((max - 1) / 2);
-  return s.slice(0, half) + '…' + s.slice(-half);
+  // 从头部精简、保留尾部：最能区分路径的结尾完整显示（very-long-name → …long-name）
+  return '…' + s.slice(-(max - 1));
 }
 
 // 目录：项目根显示项目名，子目录显示 ~/相对路径（~ = project_dir）
@@ -684,7 +686,10 @@ function segDir(data) {
   }
   if (proj && norm(cwd).startsWith(norm(proj) + '/')) {
     const rel = norm(cwd).slice(norm(proj).length + 1);
-    return paintColor(DIR, '~/' + truncate(rel, 24));            // 子目录 → ~/相对路径
+    // 子目录按层数：≤2 层完整显示（~/src/pages）；>2 层只留最后两层（~/a/b/c/d/e/f → ~/e/f）
+    const segs = rel.split('/').filter(Boolean);
+    const shown = segs.length <= 2 ? rel : segs.slice(-2).join('/');
+    return paintColor(DIR, '~/' + shown);
   }
   return paintColor(DIR, truncate(base(cwd), 24));              // 项目外 → basename
 }
@@ -713,6 +718,34 @@ function segContext(data) {
   const dots = CTX_DOT_COLORS[detectTheme()] || CTX_DOT_COLORS.dark;
   const dotColor = pct < 50 ? dots.low : (pct < 80 ? dots.mid : dots.high);
   return paintColor(dotColor, '●') + ' ' + paintColor(levelColor(pct), Math.round(pct) + '%');
+}
+
+// 缓存：Claude Code 的 prompt_cache（caching_observed 为 true 才显示）
+function fmtExpires(v) {
+  let ms = null;
+  if (isNum(v)) ms = v < 1e12 ? v * 1000 : v;          // epoch 秒 / 毫秒
+  else if (isStr(v)) { const t = Date.parse(v); if (isFinite(t)) ms = t; }  // ISO 字符串
+  if (ms === null) return null;
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+function segCache(data) {
+  const pc = get(data, 'prompt_cache');
+  if (!pc || pc.caching_observed !== true) return null;
+  if (pc.warm !== true) return paintColor(CACHE, 'cache:cold');
+  const parts = [];
+  const ratio = isNum(pc.hit_ratio) ? pc.hit_ratio : null;
+  if (ratio !== null) {
+    const pct = Math.round(ratio <= 1 ? ratio * 100 : ratio);  // 0-1 小数或已是百分比
+    parts.push(paintColor(CACHE, 'cache ' + pct + '%'));
+  } else {
+    parts.push(paintColor(CACHE, 'cache'));
+  }
+  const exp = fmtExpires(pc.expires_at);
+  if (exp) parts.push(paintColor(CACHE, exp));
+  return parts.join(DOT);
 }
 
 function segQuota() {
@@ -765,9 +798,9 @@ function segTime() {
 
 const SEGMENT_FNS = {
   dir: segDir, model: segModel, effort: segEffort, time: segTime,
-  context: segContext, quota: segQuota, branch: segBranch,
+  context: segContext, cache: segCache, quota: segQuota, branch: segBranch,
 };
-const DEFAULT_SEGMENTS = ['dir', 'model', 'effort', 'context', 'quota', 'branch'];
+const DEFAULT_SEGMENTS = ['dir', 'model', 'effort', 'context', 'cache', 'quota', 'branch'];
 
 // ---------- stdin ----------
 function readStdin() {
@@ -842,7 +875,8 @@ function printHelp() {
 零安装：{ "statusLine": { "type": "command", "command": "npx cc-go-statusline@latest" } }
 
 字段（默认顺序，可用 config.segments 重排/删减，插 "\\n" 换行）：
-  dir · model · effort · time · context · quota · branch
+  dir · model · effort · time · context · cache · quota · branch
+  （cache：prompt_cache 缓存状态，caching_observed 为 true 才显示）
 
 配色（config.style）：
   default（默认灰：终端默认前景色 + dim）· gradient（整行渐变）· colorful（多彩）
@@ -854,7 +888,7 @@ token 优先级（从高到低）：
   3. ~/.claude/settings.json 的 env.ANTHROPIC_AUTH_TOKEN
 
 配置文件（可选）：~/.config/cc-go-statusline/config.json
-  { "segments": ["dir","model","effort","time","context","quota","branch"], "style": "gradient", "gradient": "sunset" }
+  { "segments": ["dir","model","effort","time","context","cache","quota","branch"], "style": "gradient", "gradient": "sunset" }
 
 子命令：
   cc-go-statusline config         打开配置器（点「一键生效」写入配置）

@@ -447,6 +447,7 @@ const FIELDS = [
   { id:'effort',  label:'思考强度' },
   { id:'time',    label:'时间' },
   { id:'context', label:'上下文' },
+  { id:'cache',   label:'缓存' },
   { id:'quota',   label:'Go 额度' },
   { id:'branch',  label:'git 分支' },
 ];
@@ -688,6 +689,7 @@ const PALETTE_FIELDS = [
   { key:'dir', label:'目录' },
   { key:'model', label:'模型' },
   { key:'time', label:'时间' },
+  { key:'cache', label:'缓存' },
   { key:'branch', label:'分支' },
   { key:'quota', label:'Go 额度标签' },
   { key:'sep', label:'分隔符' },
@@ -701,7 +703,7 @@ const PALETTE_FIELDS = [
   { key:'effort_max', label:'强度 max' },
 ];
 const PALETTE_TO_PREVIEW = {
-  dir:'dir', model:'model', time:'time', branch:'branch', quota:'goLab', goLab:'goLab', sep:'sep',
+  dir:'dir', model:'model', time:'time', cache:'cache', branch:'branch', quota:'goLab', goLab:'goLab', sep:'sep',
   context_low:'ctxLow', context_mid:'ctxMid', context_high:'ctxHigh',
   effort_low:['effort','low'], effort_medium:['effort','medium'], effort_high:['effort','high'],
   effort_xhigh:['effort','xhigh'], effort_max:['effort','max'],
@@ -710,7 +712,7 @@ const hex6 = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLo
 function defaultPaletteColor(key, theme) {
   const base = PALETTES.default[theme];
   const m = PALETTE_TO_PREVIEW[key];
-  if (key === 'time') return base.goLab;
+  if (key === 'time' || key === 'cache') return base.goLab;
   const c = Array.isArray(m) ? base[m[0]][m[1]] : base[m];
   return c || (theme === 'dark' ? '#a8a8a8' : '#5f5f5f');
 }
@@ -723,14 +725,14 @@ function currentPalette(theme) {
   if (state.style === 'solid') {
     const c = hex6(state.solidColor) || '#5fd7ff';
     return {
-      model:c, dir:c, sep:c, go:c, goLab:c, branch:c, time:c,
+      model:c, dir:c, sep:c, go:c, goLab:c, branch:c, time:c, cache:c,
       ctxLow:c, ctxMid:c, ctxHigh:c,
       effort:{ low:c, medium:c, high:c, xhigh:c, max:c },
     };
   }
   if (state.style === 'custom') {
     const base = PALETTES.default[theme];
-    const P = Object.assign({}, base, { time: base.goLab, effort: Object.assign({}, base.effort) });
+    const P = Object.assign({}, base, { time: base.goLab, cache: base.goLab, effort: Object.assign({}, base.effort) });
     const src = state.palette[theme] || {};
     for (const [k, v] of Object.entries(src)) {
       const hp = PALETTE_TO_PREVIEW[k];
@@ -757,6 +759,10 @@ function renderField(name, theme) {
       return span(dot, '●') + ' ' + span(levelColor(37), '37%');
     }
     case 'time': return span(P.time || P.goLab, '14:23');
+    case 'cache': {
+      const c = P.cache || P.time || P.goLab;
+      return span(c, 'cache 92%') + ` <span style="color:${P.sep}">·</span> ` + span(c, '15:10');
+    }
     case 'quota':
       return span(P.goLab,'5h') + ' ' + span(levelColor(2),'2%') + ` <span style="color:${P.sep}">·</span> ` +
         span(P.goLab,'7d') + ' ' + span(levelColor(9),'9%') + ` <span style="color:${P.sep}">·</span> ` +
@@ -783,6 +789,7 @@ function fieldPlainText(name) {
     case 'effort': return state.effort;
     case 'context': return '● 37%';
     case 'time': return '14:23';
+    case 'cache': return 'cache 92% · 15:10';
     case 'quota': return '5h 2% · 7d 9% · 30d 4%';
     case 'branch': return 'master↑1*';
   }
@@ -1110,7 +1117,7 @@ function renderPaletteUI() {
     row.append(name, trigger, reset);
     return row;
   };
-  const INFO_KEYS = new Set(['dir', 'model', 'time', 'branch', 'quota', 'sep']);
+  const INFO_KEYS = new Set(['dir', 'model', 'time', 'cache', 'branch', 'quota', 'sep']);
   const infoGrid = document.createElement('div');
   infoGrid.className = 'pal-grid';
   PALETTE_FIELDS.filter(f => INFO_KEYS.has(f.key)).forEach(f => infoGrid.appendChild(makeRow(f)));

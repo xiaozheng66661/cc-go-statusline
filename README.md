@@ -71,17 +71,18 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 
 ```json
 {
-  "segments": ["dir", "model", "effort", "time", "context", "quota", "branch"]
+  "segments": ["dir", "model", "effort", "time", "context", "cache", "quota", "branch"]
 }
 ```
 
 | 字段 | 说明 |
 | --- | --- |
-| `dir` | 目录：项目根显示项目名，子目录显示 `~/相对路径`，项目外显示目录名 |
+| `dir` | 目录：项目根显示项目名；子目录显示 `~/相对路径`（≤2 层完整，>2 层只留最后两层，`~/a/b/c/d/e/f` → `~/e/f`）；项目外显示目录名。名字本身超 24 字符时从头部精简、保留尾部（如 `…oject-name`） |
 | `model` | 模型名 |
 | `effort` | 思考强度（low/medium/high/xhigh/max） |
 | `time` | 当前时间 HH:MM |
 | `context` | 上下文占用百分比，前带状态圆点 `●`：<50% 绿、50–79% 橙、≥80% 红 |
+| `cache` | 提示缓存状态（读 stdin 的 `prompt_cache`）：`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM，如 `cache 92% · 15:10`），否则 `cache:cold` |
 | `quota` | OpenCode Go 额度（5h / 7d / 30d） |
 | `branch` | git 当前分支（含 ↑↓ 和 `*`） |
 
@@ -134,7 +135,7 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 }
 ```
 
-可覆盖：`dir` `model` `time` `branch` `quota`（额度标签）`sep`、`context_low/mid/high`（百分比低/中/高）、`effort_low/medium/high/xhigh/max`。值支持：
+可覆盖：`dir` `model` `time` `cache` `branch` `quota`（额度标签）`sep`、`context_low/mid/high`（百分比低/中/高）、`effort_low/medium/high/xhigh/max`。值支持：
 
 - `"#hex"` 纯色（配置器取色器用这种）
 - `{ "gradient": ["#a", "#b"] }` 或 `"linear-gradient(#a, #b)"` 逐字符渐变
