@@ -170,6 +170,35 @@
     width:26px; height:26px; padding:0; border:1px solid var(--border);
     border-radius:7px; background:transparent; cursor:pointer;
   }
+  .solid-cfg, .custom-cfg { margin-top:12px; }
+  .swatches { display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .swatch {
+    width:22px; height:22px; border-radius:6px; cursor:pointer;
+    border:2px solid transparent; box-shadow:0 0 0 1px var(--border);
+  }
+  .swatch.active { border-color:#fff; box-shadow:0 0 0 1px var(--accent), 0 0 10px rgba(157,123,255,0.35); }
+  .swatches input[type="color"] {
+    width:26px; height:26px; padding:0; border:1px solid var(--border);
+    border-radius:7px; background:transparent; cursor:pointer;
+  }
+  .swatches code { font-size:11px; color:var(--fg); }
+  .custom-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:9px; font-size:12px; color:var(--muted); }
+  .custom-head label { display:flex; align-items:center; gap:5px; cursor:pointer; }
+  .custom-head .pal-reset { margin-left:auto; }
+  .pal-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px 16px; }
+  .pal-row { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); }
+  .pal-row .pal-name { flex:1; min-width:0; }
+  .pal-row input[type="color"] {
+    width:24px; height:24px; padding:0; border:1px solid var(--border);
+    border-radius:6px; background:transparent; cursor:pointer;
+  }
+  .pal-reset {
+    border:1px solid var(--border); background:transparent; color:var(--dim);
+    border-radius:6px; font-size:10px; padding:2px 6px; cursor:pointer; font-family:inherit;
+  }
+  .pal-reset:hover:not(:disabled) { color:var(--fg); border-color:var(--border-hi); }
+  .pal-reset:disabled { opacity:.35; cursor:default; }
+  .pal-grid .pal-hint { grid-column:1 / -1; font-size:11px; color:var(--dim); margin-top:2px; }
 
   /* ===== 一键生效（仅 http:// 下显示）+ 输出 ===== */
   .apply-row { margin-top:14px; }
@@ -226,7 +255,7 @@
     <header>
       <div class="logo"><span class="dot"></span>cc-go-statusline · 配置器</div>
       <h1>定制你的 Claude Code 状态栏</h1>
-      <div class="sub">点击片段切换字段、拖动排序，下面配置和命令实时生成 —— 复制命令到终端执行即可生效</div>
+      <div class="sub">点击片段切换字段、拖动排序，配置和命令实时生成 —— 通过配置器打开可一键生效，否则复制命令到终端执行</div>
     </header>
 
     <div class="layout">
@@ -274,9 +303,25 @@
           <div class="cfg-block">
             <span class="cfg-label">配色风格</span>
             <div class="pills" id="stylePills">
-              <span class="pill active" data-style="default">默认灰</span>
-              <span class="pill" data-style="gradient">整行渐变</span>
-              <span class="pill" data-style="colorful">多彩</span>
+              <span class="pill active" data-style="default">预设默认</span>
+              <span class="pill" data-style="solid">纯色</span>
+              <span class="pill" data-style="gradient">渐变</span>
+              <span class="pill" data-style="custom">自由搭配</span>
+            </div>
+            <div class="solid-cfg" id="solidCfg" style="display:none">
+              <span class="color-hint">选一个颜色（整行统一）；圆点 ● 保持绿/橙/红状态色</span>
+              <div class="swatches" id="solidSwatches">
+                <span class="swatch" data-color="#a8a8a8" style="background:#a8a8a8" title="#a8a8a8"></span>
+                <span class="swatch active" data-color="#5fd7ff" style="background:#5fd7ff" title="#5fd7ff"></span>
+                <span class="swatch" data-color="#87afff" style="background:#87afff" title="#87afff"></span>
+                <span class="swatch" data-color="#af5fd7" style="background:#af5fd7" title="#af5fd7"></span>
+                <span class="swatch" data-color="#ff87d7" style="background:#ff87d7" title="#ff87d7"></span>
+                <span class="swatch" data-color="#5fd700" style="background:#5fd700" title="#5fd700"></span>
+                <span class="swatch" data-color="#ff8700" style="background:#ff8700" title="#ff8700"></span>
+                <span class="swatch" data-color="#ff3b30" style="background:#ff3b30" title="#ff3b30"></span>
+                <input type="color" id="solidColor" value="#5fd7ff" title="自定义颜色">
+                <code id="solidColorHex">#5fd7ff</code>
+              </div>
             </div>
             <div class="gradient-cfg" id="gradientCfg" style="display:none">
               <span class="color-hint">渐变方案：</span>
@@ -291,6 +336,17 @@
                 <label>起 <input type="color" id="gradStart" value="#ff3b30"></label>
                 <label>终 <input type="color" id="gradEnd" value="#5856d6"></label>
               </div>
+            </div>
+            <div class="custom-cfg" id="customCfg" style="display:none">
+              <div class="custom-head">
+                <label><input type="checkbox" id="paletteLinked" checked> 亮暗共用</label>
+                <div class="pills small" id="paletteThemePills" style="display:none">
+                  <span class="pill active" data-ptheme="dark">暗色</span>
+                  <span class="pill" data-ptheme="light">亮色</span>
+                </div>
+                <button type="button" class="pal-reset" id="paletteResetAll">全部恢复默认</button>
+              </div>
+              <div class="pal-grid" id="paletteFields"></div>
             </div>
           </div>
         </div>
@@ -311,7 +367,7 @@
             <button class="copy" id="copyCmd">复制</button>
           </div>
         </div>
-        <div class="hint">配色自动跟随 Claude Code 的 <code>theme</code>，无需配置</div>
+        <div class="hint">预设默认跟随 Claude Code 的 <code>theme</code>；纯色 / 渐变 / 自由搭配按所选颜色</div>
       </div>
     </div>
 
@@ -389,9 +445,13 @@ const state = {
   effort: 'low',
   dirMode: 'root',
   style: 'default',
+  solidColor: '#5fd7ff',
   gradPreset: 'rainbow',
   gradStart: '#ff3b30',
   gradEnd: '#5856d6',
+  palette: { dark: {}, light: {} },
+  paletteLinked: true,
+  paletteTheme: 'dark',
   previewMode: 'multi',
 };
 
@@ -557,8 +617,68 @@ const CTX_DOT_COLORS = {
   dark:  { low:'#5fd700', mid:'#ff8700', high:'#ff0000' },
   light: { low:'#005f00', mid:'#af5f00', high:'#af0000' },
 };
+// 自由搭配可配字段（key 与 config.json 的 palette 键一致）
+const PALETTE_FIELDS = [
+  { key:'dir', label:'目录' },
+  { key:'model', label:'模型' },
+  { key:'time', label:'时间' },
+  { key:'branch', label:'分支' },
+  { key:'quota', label:'Go 额度标签' },
+  { key:'sep', label:'分隔符' },
+  { key:'context_low', label:'低占用 <50%' },
+  { key:'context_mid', label:'中占用 50–79%' },
+  { key:'context_high', label:'高占用 ≥80%' },
+  { key:'effort_low', label:'强度 low' },
+  { key:'effort_medium', label:'强度 medium' },
+  { key:'effort_high', label:'强度 high' },
+  { key:'effort_xhigh', label:'强度 xhigh' },
+  { key:'effort_max', label:'强度 max' },
+];
+const PALETTE_TO_PREVIEW = {
+  dir:'dir', model:'model', time:'time', branch:'branch', quota:'goLab', goLab:'goLab', sep:'sep',
+  context_low:'ctxLow', context_mid:'ctxMid', context_high:'ctxHigh',
+  effort_low:['effort','low'], effort_medium:['effort','medium'], effort_high:['effort','high'],
+  effort_xhigh:['effort','xhigh'], effort_max:['effort','max'],
+};
+const hex6 = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
+function defaultPaletteColor(key, theme) {
+  const base = PALETTES.default[theme];
+  const m = PALETTE_TO_PREVIEW[key];
+  if (key === 'time') return base.goLab;
+  const c = Array.isArray(m) ? base[m[0]][m[1]] : base[m];
+  return c || (theme === 'dark' ? '#a8a8a8' : '#5f5f5f');
+}
+function paletteEqual(a, b) {
+  const ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+  if (ka.length !== kb.length) return false;
+  return ka.every((k, i) => k === kb[i] && a[k] === b[k]);
+}
+function currentPalette(theme) {
+  if (state.style === 'solid') {
+    const c = hex6(state.solidColor) || '#5fd7ff';
+    return {
+      model:c, dir:c, sep:c, go:c, goLab:c, branch:c, time:c,
+      ctxLow:c, ctxMid:c, ctxHigh:c,
+      effort:{ low:c, medium:c, high:c, xhigh:c, max:c },
+    };
+  }
+  if (state.style === 'custom') {
+    const base = PALETTES.default[theme];
+    const P = Object.assign({}, base, { time: base.goLab, effort: Object.assign({}, base.effort) });
+    const src = state.palette[theme] || {};
+    for (const [k, v] of Object.entries(src)) {
+      const hp = PALETTE_TO_PREVIEW[k];
+      const c = hex6(v);
+      if (!hp || !c) continue;   // 高级写法（渐变/darken 等）不在预览解析，保持默认色
+      if (Array.isArray(hp)) P[hp[0]][hp[1]] = c;
+      else P[hp] = c;
+    }
+    return P;
+  }
+  return PALETTES[state.style][theme] || PALETTES.default[theme];
+}
 function renderField(name, theme) {
-  const P = PALETTES[state.style][theme];
+  const P = currentPalette(theme);
   const levelColor = (pct) => pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
   switch (name) {
     case 'dir':
@@ -570,7 +690,7 @@ function renderField(name, theme) {
       const dot = 37 < 50 ? dc.low : (37 < 80 ? dc.mid : dc.high);
       return span(dot, '●') + ' ' + span(levelColor(37), '37%');
     }
-    case 'time': return span(P.goLab, '14:23');
+    case 'time': return span(P.time || P.goLab, '14:23');
     case 'quota':
       return span(P.goLab,'5h') + ' ' + span(levelColor(2),'2%') + ` <span style="color:${P.sep}">·</span> ` +
         span(P.goLab,'7d') + ' ' + span(levelColor(9),'9%') + ` <span style="color:${P.sep}">·</span> ` +
@@ -619,7 +739,7 @@ function renderStatusline(theme) {
     rows[rows.length-1].push(state.style === 'gradient' ? fieldPlainText(name) : renderField(name, theme));
   }
   const el = $('statusline-' + theme);
-  const sep = `<span style="color:${PALETTES[state.style][theme].sep}">│</span>`;
+  const sep = `<span style="color:${currentPalette(theme).sep}">│</span>`;
   const stops = currentGradientStops();
   const grad = `linear-gradient(90deg, ${stops.join(',')})`;
   const joinSep = state.style === 'gradient' ? ' │ ' : ' ' + sep + ' ';
@@ -634,8 +754,19 @@ function renderPreview() { renderStatusline('dark'); renderStatusline('light'); 
 function buildConfig() {
   // 换行点 '\n' 也要保留（它不是字段，state.enabled 里没有）
   const cfg = { segments: state.order.filter(id => id === '\n' || state.enabled[id]), style: state.style };
-  if (state.style === 'gradient') {
+  if (state.style === 'solid') {
+    cfg.color = state.solidColor;
+  } else if (state.style === 'gradient') {
     cfg.gradient = state.gradPreset === 'custom' ? [state.gradStart, state.gradEnd] : state.gradPreset;
+  } else if (state.style === 'custom') {
+    const clean = (src) => {
+      const o = {};
+      for (const [k, v] of Object.entries(src || {})) if (v) o[k] = v;
+      return o;
+    };
+    let dark = clean(state.palette.dark), light = clean(state.palette.light);
+    if (state.paletteLinked) { dark = light = Object.assign({}, dark); }
+    if (Object.keys(dark).length || Object.keys(light).length) cfg.palette = { dark, light };
   }
   return cfg;
 }
@@ -696,23 +827,127 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 document.querySelectorAll('#stylePills .pill').forEach(p => p.addEventListener('click', () => {
   document.querySelectorAll('#stylePills .pill').forEach(x => x.classList.toggle('active', x === p));
   state.style = p.dataset.style;
-  updateGradientCfg();
+  syncStyleUI();
   renderAll();
 }));
+
+// 纯色：预设色块 + 调色盘取色
+function updateSolidUI() {
+  $('solidColor').value = state.solidColor;
+  $('solidColorHex').textContent = state.solidColor;
+  document.querySelectorAll('#solidSwatches .swatch').forEach(s =>
+    s.classList.toggle('active', (s.dataset.color || '').toLowerCase() === state.solidColor.toLowerCase()));
+}
+function setSolidColor(c) {
+  const v = hex6(c);
+  if (!v) return;
+  state.solidColor = v;
+  updateSolidUI();
+  renderPreview();
+  renderOutput();
+}
+document.querySelectorAll('#solidSwatches .swatch').forEach(s => s.addEventListener('click', () => setSolidColor(s.dataset.color)));
+$('solidColor').addEventListener('input', () => setSolidColor($('solidColor').value));
+
+$('gradStart').addEventListener('input', () => { state.gradStart = $('gradStart').value; renderPreview(); renderOutput(); });
+$('gradEnd').addEventListener('input', () => { state.gradEnd = $('gradEnd').value; renderPreview(); renderOutput(); });
+
+// 自由搭配：逐字段配色，可亮暗共用或分开配
+function setPaletteColor(key, hex) {
+  const c = hex6(hex);
+  if (!c) return;
+  if (state.paletteLinked) {
+    state.palette.dark[key] = c;
+    state.palette.light[key] = c;
+  } else {
+    state.palette[state.paletteTheme][key] = c;
+  }
+}
+function renderPaletteUI() {
+  const el = $('paletteFields');
+  if (!el) return;
+  el.innerHTML = '';
+  const theme = state.paletteTheme;
+  const active = state.palette[theme] || {};
+  for (const f of PALETTE_FIELDS) {
+    const row = document.createElement('div');
+    row.className = 'pal-row';
+    const name = document.createElement('span');
+    name.className = 'pal-name';
+    name.textContent = f.label;
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = hex6(active[f.key]) || defaultPaletteColor(f.key, theme);
+    input.title = '点击选色';
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'pal-reset';
+    reset.textContent = active[f.key] ? '重置' : '默认';
+    reset.disabled = !active[f.key];
+    reset.title = '恢复默认（跟随主题色）';
+    input.addEventListener('input', () => {
+      setPaletteColor(f.key, input.value);
+      reset.textContent = '重置';
+      reset.disabled = false;
+      renderPreview();
+      renderOutput();
+    });
+    reset.addEventListener('click', () => {
+      delete state.palette[theme][f.key];
+      if (state.paletteLinked) delete state.palette[theme === 'dark' ? 'light' : 'dark'][f.key];
+      syncStyleUI();
+      renderPreview();
+      renderOutput();
+    });
+    row.append(name, input, reset);
+    el.appendChild(row);
+  }
+  const hint = document.createElement('div');
+  hint.className = 'pal-hint';
+  hint.textContent = '点「默认」重置该字段；圆点 ● 固定绿/橙/红状态色';
+  el.appendChild(hint);
+}
+$('paletteLinked').addEventListener('change', () => {
+  state.paletteLinked = $('paletteLinked').checked;
+  if (state.paletteLinked) {
+    const base = Object.assign({}, state.palette[state.paletteTheme] || {});
+    state.palette.dark = Object.assign({}, base);
+    state.palette.light = Object.assign({}, base);
+  }
+  syncStyleUI();
+  renderAll();
+});
+document.querySelectorAll('#paletteThemePills .pill').forEach(p => p.addEventListener('click', () => {
+  state.paletteTheme = p.dataset.ptheme;
+  syncStyleUI();
+}));
+$('paletteResetAll').addEventListener('click', () => {
+  state.palette = { dark: {}, light: {} };
+  syncStyleUI();
+  renderAll();
+});
 
 // 渐变方案切换
 document.querySelectorAll('#gradPills .pill').forEach(p => p.addEventListener('click', () => {
   document.querySelectorAll('#gradPills .pill').forEach(x => x.classList.toggle('active', x === p));
   state.gradPreset = p.dataset.grad;
-  updateGradientCfg();
+  syncStyleUI();
   renderAll();
 }));
-$('gradStart').addEventListener('input', () => { state.gradStart = $('gradStart').value; renderAll(); });
-$('gradEnd').addEventListener('input', () => { state.gradEnd = $('gradEnd').value; renderAll(); });
-function updateGradientCfg() {
-  const show = state.style === 'gradient';
-  $('gradientCfg').style.display = show ? '' : 'none';
-  $('gradCustom').style.display = (show && state.gradPreset === 'custom') ? '' : 'none';
+function syncStyleUI() {
+  const style = state.style;
+  $('solidCfg').style.display = style === 'solid' ? '' : 'none';
+  $('gradientCfg').style.display = style === 'gradient' ? '' : 'none';
+  $('gradCustom').style.display = (style === 'gradient' && state.gradPreset === 'custom') ? '' : 'none';
+  $('customCfg').style.display = style === 'custom' ? '' : 'none';
+  if (style === 'solid') updateSolidUI();
+  if (style === 'custom') {
+    $('paletteLinked').checked = state.paletteLinked;
+    $('paletteThemePills').style.display = state.paletteLinked ? 'none' : '';
+    document.querySelectorAll('#paletteThemePills .pill').forEach(p =>
+      p.classList.toggle('active', p.dataset.ptheme === state.paletteTheme));
+    renderPaletteUI();
+  }
 }
 
 // 加载现有 config（通过 config 服务打开时）：打开就显示用户已配好的状态
@@ -729,7 +964,9 @@ async function loadExistingConfig() {
       for (const f of FIELDS) if (!order.includes(f.id)) order.push(f.id);
       state.order = order;
     }
-    if (cfg.style && PALETTES[cfg.style]) state.style = cfg.style;
+    const UI_STYLES = ['default', 'solid', 'gradient', 'custom'];
+    state.style = UI_STYLES.includes(cfg.style) ? cfg.style : 'default';
+    if (hex6(cfg.color)) state.solidColor = hex6(cfg.color);
     if (cfg.gradient) {
       if (Array.isArray(cfg.gradient)) {
         state.gradPreset = 'custom';
@@ -739,6 +976,18 @@ async function loadExistingConfig() {
         state.gradPreset = cfg.gradient;
       }
     }
+    state.palette = { dark: {}, light: {} };
+    if (cfg.palette && typeof cfg.palette === 'object') {
+      const flat = {};
+      for (const [k, v] of Object.entries(cfg.palette)) {
+        if (k !== 'dark' && k !== 'light') flat[k] = v;
+      }
+      const dark = (cfg.palette.dark && typeof cfg.palette.dark === 'object') ? cfg.palette.dark : {};
+      const light = (cfg.palette.light && typeof cfg.palette.light === 'object') ? cfg.palette.light : {};
+      state.palette.dark = Object.assign({}, flat, dark);
+      state.palette.light = Object.assign({}, flat, light);
+    }
+    state.paletteLinked = paletteEqual(state.palette.dark, state.palette.light);
     // 同步 pill active 与渐变起止色 input
     document.querySelectorAll('#stylePills .pill').forEach(p => p.classList.toggle('active', p.dataset.style === state.style));
     document.querySelectorAll('#gradPills .pill').forEach(p => p.classList.toggle('active', p.dataset.grad === state.gradPreset));
@@ -749,7 +998,7 @@ async function loadExistingConfig() {
 
 (async () => {
   await loadExistingConfig();
-  updateGradientCfg();
+  syncStyleUI();
   renderAll();
 })();
 </script>
