@@ -155,11 +155,11 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 
 优先级从高到低：
 
-1. 环境变量 `OPENCODE_GO_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`
+1. 环境变量 `OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_API_KEY`
 2. 配置文件 `~/.config/cc-go-statusline/config.json` 的 `token`
-3. `~/.claude/settings.json` 的 `env.ANTHROPIC_AUTH_TOKEN`
+3. `~/.claude/settings.json` 的 `env`（同上几个 key 任一）
 
-如果 `settings.json` 只写了 `env.ANTHROPIC_API_KEY`，目前不会被读取，可在 config.json 里补 `"token"` 或设环境变量。
+也可以在配置器底部「OpenCode Go token」输入框里填，点「一键生效」写入 `config.json` 的 `token`（已保存的 token 不回显到页面，可一键清除）。
 
 ## 子命令
 

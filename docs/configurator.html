@@ -117,6 +117,19 @@
   .config { padding:16px 18px; border-radius:13px; background:var(--panel); border:1px solid var(--border); }
   .cfg-block + .cfg-block { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
   .cfg-label { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:11px; display:block; }
+  .token-row { display:flex; gap:8px; align-items:center; }
+  .token-row input {
+    flex:1; min-width:0; padding:7px 10px; border-radius:8px;
+    border:1px solid var(--border); background:transparent; color:inherit;
+    font:inherit; font-size:13px; outline:none;
+  }
+  .token-row input:focus { border-color:var(--muted); }
+  .token-clear {
+    padding:7px 12px; border-radius:8px; border:1px solid var(--border);
+    background:transparent; color:var(--muted); font-size:12px; cursor:pointer;
+  }
+  .token-clear:hover { color:inherit; }
+  .token-hint { margin-top:7px; font-size:12px; color:var(--muted); line-height:1.5; }
   .statusline-editor {
     display:flex; flex-wrap:wrap; align-items:center; gap:7px;
     padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:10px;
@@ -414,6 +427,14 @@
               <div id="paletteFields"></div>
             </div>
           </div>
+          <div class="cfg-block">
+            <span class="cfg-label">OpenCode Go token（可选）</span>
+            <div class="token-row">
+              <input type="password" id="tokenInput" placeholder="留空 = 自动读环境变量 / settings.json" autocomplete="off" spellcheck="false">
+              <button type="button" class="token-clear" id="tokenClear" style="display:none" title="清除已保存的 token">清除</button>
+            </div>
+            <div class="token-hint" id="tokenHint"></div>
+          </div>
         </div>
 
         <div class="out">
@@ -520,6 +541,7 @@ const state = {
   paletteLinked: true,
   paletteTheme: 'dark',
   previewMode: 'multi',
+  hasToken: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -903,13 +925,17 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     btn.disabled = true;
     btn.textContent = '写入中…';
     try {
+      const body = Object.assign({}, buildConfig());
+      const tok = $('tokenInput').value.trim();
+      if (tok) body.token = tok;   // token 只随一键生效提交，不进页面 JSON/命令预览
       const res = await fetch('/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildConfig()),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (data.ok) {
+        if (tok) { state.hasToken = true; $('tokenInput').value = ''; updateTokenHint(); }
         btn.textContent = data.warning ? '⚠ 已写入配置，状态栏接入失败' : '✓ 已写入并接入，重启生效';
         if (!data.warning) btn.classList.add('ok');
         if (data.warning) console.warn(data.warning);
@@ -1185,6 +1211,40 @@ function syncStyleUI() {
   }
 }
 
+// token 输入框提示（/config 只回 hasToken，不回明文）
+function updateTokenHint() {
+  const inp = $('tokenInput');
+  const hint = $('tokenHint');
+  const clear = $('tokenClear');
+  if (state.hasToken) {
+    inp.placeholder = '已保存（留空不改，输入新值可覆盖）';
+    hint.textContent = '已保存 token：留空不改；输入新值覆盖，或点「清除」删除';
+    clear.style.display = '';
+  } else {
+    inp.placeholder = '留空 = 自动读环境变量 / settings.json';
+    hint.textContent = '留空则自动读环境变量（OPENCODE_GO_API_KEY / OPENCODE_API_KEY / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY）或 ~/.claude/settings.json 的 env；填写后点「一键生效」写入 config.json';
+    clear.style.display = 'none';
+  }
+}
+// 清除已保存的 token（token: null → 服务端删除 token 字段）
+$('tokenClear').addEventListener('click', async () => {
+  const btn = $('tokenClear');
+  try {
+    const res = await fetch('/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: null }),
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      state.hasToken = false;
+      updateTokenHint();
+      btn.textContent = '已清除 ✓';
+      setTimeout(() => { btn.textContent = '清除'; }, 1500);
+    }
+  } catch (e) { /* 静态页没有 /apply */ }
+});
+
 // 加载现有 config（通过 config 服务打开时）：打开就显示用户已配好的状态
 async function loadExistingConfig() {
   try {
@@ -1192,6 +1252,7 @@ async function loadExistingConfig() {
     if (!res.ok) return;
     const cfg = await res.json();
     if (!cfg || typeof cfg !== 'object') return;
+    state.hasToken = !!cfg.hasToken;
     if (Array.isArray(cfg.segments)) {
       const inSegs = new Set(cfg.segments.filter(s => s !== '\n'));
       for (const f of FIELDS) state.enabled[f.id] = inSegs.has(f.id);
@@ -1234,6 +1295,7 @@ async function loadExistingConfig() {
 (async () => {
   await loadExistingConfig();
   syncStyleUI();
+  updateTokenHint();
   renderAll();
   scheduleFit();
 })();

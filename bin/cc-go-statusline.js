@@ -246,8 +246,9 @@ function serveConfig() {
       return;
     }
     if (req.method === 'GET' && url === '/config') {
-      // 返回当前配置，配置器打开时回填（看不到用户配好的状态的问题）
-      const cfg = readConfig() || {};
+      // 返回当前配置，配置器打开时回填；token 只回 hasToken（不把明文发给页面）
+      const cfg = Object.assign({}, readConfig() || {});
+      if (cfg.token) { cfg.hasToken = true; delete cfg.token; }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(cfg));
       return;
@@ -260,6 +261,7 @@ function serveConfig() {
           const cfg = JSON.parse(body);
           const existing = readConfig() || {};
           const merged = Object.assign({}, existing, cfg);   // 合并，不覆盖 token/theme
+          if (merged.token === null || merged.token === '') delete merged.token;   // 空值 = 清除 token
           fs.mkdirSync(CONFIG_DIR, { recursive: true });
           fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2));
           const r = ensureStatusLine();
@@ -304,14 +306,20 @@ function openBrowser(url) {
 }
 
 // token 优先级：环境变量 → 配置文件 → Claude Code settings.json
+// OpenCode Go / Anthropic 兼容接入常见写法不一，这些环境变量名都认（按顺序找）
+const TOKEN_ENV_KEYS = [
+  'OPENCODE_GO_API_KEY', 'OPENCODE_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY',
+];
 function getToken() {
-  if (process.env.OPENCODE_GO_API_KEY) return process.env.OPENCODE_GO_API_KEY;
-  if (process.env.ANTHROPIC_AUTH_TOKEN) return process.env.ANTHROPIC_AUTH_TOKEN;
+  for (const k of TOKEN_ENV_KEYS) if (process.env[k]) return process.env[k];
   const cfg = readConfig();
   if (cfg && cfg.token) return cfg.token;
   try {
     const s = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'settings.json'), 'utf8'));
-    return (s.env && s.env.ANTHROPIC_AUTH_TOKEN) || null;
+    const env = s.env || {};
+    for (const k of TOKEN_ENV_KEYS) if (env[k]) return env[k];
+    return null;
   } catch (e) { return null; }
 }
 
@@ -883,9 +891,9 @@ function printHelp() {
   gradient 预设：rainbow / violet / sunset / aurora，或 ["#起", "#止"]
 
 token 优先级（从高到低）：
-  1. 环境变量 OPENCODE_GO_API_KEY / ANTHROPIC_AUTH_TOKEN
+  1. 环境变量 OPENCODE_GO_API_KEY / OPENCODE_API_KEY / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY
   2. 配置文件 ~/.config/cc-go-statusline/config.json 的 token
-  3. ~/.claude/settings.json 的 env.ANTHROPIC_AUTH_TOKEN
+  3. ~/.claude/settings.json 的 env（同上几个 key）
 
 配置文件（可选）：~/.config/cc-go-statusline/config.json
   { "segments": ["dir","model","effort","time","context","cache","quota","branch"], "style": "gradient", "gradient": "sunset" }
