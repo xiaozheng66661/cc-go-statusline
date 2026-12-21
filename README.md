@@ -33,7 +33,7 @@ omaha-system-fronted-vue-app │ deepseek-v4.1-flash │ low │ 37% │ 5h 2% �
 npm install -g cc-go-statusline
 ```
 
-安装时会自动把 `statusLine` 接入 `~/.claude/settings.json`，重启 Claude Code 即生效，无需手动改配置。
+安装时会自动把 `statusLine` 接入 `~/.claude/settings.json`（默认带 `refreshInterval: 10`，每 10 秒定时刷新），重启 Claude Code 即生效，无需手动改配置。
 
 ## 快速开始
 
@@ -43,7 +43,7 @@ npm install -g cc-go-statusline
 cc-go-statusline config
 ```
 
-如果想额外配置 `refreshInterval`（每 10 秒定时刷新，Claude Code 2.1.97+）或自定义 `command`，可手动改 `~/.claude/settings.json`：
+如果想把刷新间隔改长/改短（`refreshInterval`，Claude Code 2.1.97+）或自定义 `command`，可手动改 `~/.claude/settings.json`：
 
 ```json
 {
@@ -55,7 +55,7 @@ cc-go-statusline config
 }
 ```
 
-`refreshInterval` 让状态栏每 10 秒定时刷新：改了配置后**老会话也能很快生效**，Go 额度这类动态数据也更实时。不设的话，状态栏只在「会话启动 / 新消息」等事件时刷新，空闲的老会话不会自动更新。
+`refreshInterval` 让状态栏每 10 秒定时刷新：改了配置后**老会话也能很快生效**，Go 额度这类动态数据也更实时。不设的话，状态栏只在「会话启动 / 新消息」等事件时刷新，空闲的老会话不会自动更新（自动接入时已默认带上，已手动设过的值会保留）。
 
 不想全局安装，也可以零安装跑：
 

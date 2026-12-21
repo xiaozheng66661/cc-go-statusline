@@ -552,6 +552,11 @@ function renderAll() { renderEditor(); renderPreview(); renderOutput(); }
 function span(color, text, bold) {
   return `<span style="color:${color}${bold?';font-weight:700':''}">${text}</span>`;
 }
+// 上下文状态圆点色（与脚本一致，按暗/亮主题区分）
+const CTX_DOT_COLORS = {
+  dark:  { low:'#5fd700', mid:'#ff8700', high:'#ff0000' },
+  light: { low:'#005f00', mid:'#af5f00', high:'#af0000' },
+};
 function renderField(name, theme) {
   const P = PALETTES[state.style][theme];
   const levelColor = (pct) => pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
@@ -560,7 +565,11 @@ function renderField(name, theme) {
       return span(P.dir, state.dirMode === 'sub' ? '~/src/pages' : 'project');
     case 'model': return span(P.model, 'deepseek-v4.1-flash');
     case 'effort': return span(P.effort[state.effort], state.effort);
-    case 'context': return span(levelColor(37), '37%');
+    case 'context': {
+      const dc = CTX_DOT_COLORS[theme] || CTX_DOT_COLORS.dark;
+      const dot = 37 < 50 ? dc.low : (37 < 80 ? dc.mid : dc.high);
+      return span(dot, '●') + ' ' + span(levelColor(37), '37%');
+    }
     case 'time': return span(P.goLab, '14:23');
     case 'quota':
       return span(P.goLab,'5h') + ' ' + span(levelColor(2),'2%') + ` <span style="color:${P.sep}">·</span> ` +
@@ -586,7 +595,7 @@ function fieldPlainText(name) {
     case 'dir': return state.dirMode === 'sub' ? '~/src/pages' : 'project';
     case 'model': return 'deepseek-v4.1-flash';
     case 'effort': return state.effort;
-    case 'context': return '37%';
+    case 'context': return '● 37%';
     case 'time': return '14:23';
     case 'quota': return '5h 2% · 7d 9% · 30d 4%';
     case 'branch': return 'master↑1*';

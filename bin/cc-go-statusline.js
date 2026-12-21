@@ -52,6 +52,9 @@ function buildSelfCommand() {
   return quote(process.execPath) + ' ' + quote(__filename);
 }
 
+// statusLine 默认刷新间隔（秒）：让旧会话也能定时重跑状态栏命令，改配置后不用等消息事件
+const STATUSLINE_REFRESH = 10;
+
 // Claude Code 只认 ~/.claude/settings.json 的 statusLine，不读 config.json，所以写配置时顺手接入
 // 返回 { ok, changed, old, warning }；失败只警告不阻断 config.json 写入
 function ensureStatusLine() {
@@ -73,12 +76,16 @@ function ensureStatusLine() {
     return { ok: false, changed: false, warning: '~/.claude/settings.json 不是对象，未接入 statusLine' };
   }
   const cur = s.statusLine;
-  if (cur && cur.type === 'command' && cur.command === command) {
+  const isOurs = !!(cur && typeof cur.command === 'string' && cur.command.includes('cc-go-statusline'));
+  // 本工具已手动配过 refreshInterval 就保留，否则补默认 10 秒
+  const refreshInterval = isOurs && typeof cur.refreshInterval === 'number'
+    ? cur.refreshInterval : STATUSLINE_REFRESH;
+  if (cur && cur.type === 'command' && cur.command === command &&
+      cur.refreshInterval === refreshInterval) {
     return { ok: true, changed: false };
   }
-  const isOurs = !!(cur && typeof cur.command === 'string' && cur.command.includes('cc-go-statusline'));
   const old = !isOurs && cur && typeof cur.command === 'string' ? cur.command : null;
-  s.statusLine = { type: 'command', command };
+  s.statusLine = { type: 'command', command, refreshInterval };
   try {
     if (!exists) fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
     fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2) + '\n', exists ? {} : { mode: 0o600 });
@@ -582,6 +589,12 @@ function paint(code, text) {
   return text === null || text === undefined ? null : code + text + RESET;
 }
 
+// 上下文状态圆点：暗/亮主题各取一套 绿/橙/红，与百分比文字颜色独立（默认灰主题下也能看出状态）
+const CTX_DOT_COLORS = {
+  dark:  { low:'#5fd700', mid:'#ff8700', high:'#ff0000' },
+  light: { low:'#005f00', mid:'#af5f00', high:'#af0000' },
+};
+
 function levelColor(pct) {
   return pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
 }
@@ -640,7 +653,9 @@ function segContext(data) {
   }
   if (pct === null) return null;
   pct = Math.max(0, Math.min(100, pct));
-  return paintColor(levelColor(pct), Math.round(pct) + '%');
+  const dots = CTX_DOT_COLORS[detectTheme()] || CTX_DOT_COLORS.dark;
+  const dotColor = pct < 50 ? dots.low : (pct < 80 ? dots.mid : dots.high);
+  return paintColor(dotColor, '●') + ' ' + paintColor(levelColor(pct), Math.round(pct) + '%');
 }
 
 function segQuota() {
