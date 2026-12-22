@@ -159,7 +159,7 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 2. 配置文件 `~/.config/cc-go-statusline/config.json` 的 `token`
 3. `~/.claude/settings.json` 的 `env`（同上几个 key 任一）
 
-也可以在配置器底部「OpenCode Go token」输入框里填，点「一键生效」写入 `config.json` 的 `token`（已保存的 token 不回显到页面，可一键清除）。
+一般不用额外配：用 OpenCode Go 接入 Claude Code 时，环境变量或 `~/.claude/settings.json` 的 `env` 里已经有 key。需要单独指定时可在 `~/.config/cc-go-statusline/config.json` 手动加 `"token": "oc_sk_..."`（配置器不会显示或回传 token）。
 
 ## 子命令
 

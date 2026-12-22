@@ -255,9 +255,9 @@ function serveConfig() {
       return;
     }
     if (req.method === 'GET' && url === '/config') {
-      // 返回当前配置，配置器打开时回填；token 只回 hasToken（不把明文发给页面）
+      // 返回当前配置，配置器打开时回填；token 不回显给页面
       const cfg = Object.assign({}, readConfig() || {});
-      if (cfg.token) { cfg.hasToken = true; delete cfg.token; }
+      delete cfg.token;
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(cfg));
       return;
@@ -270,7 +270,6 @@ function serveConfig() {
           const cfg = JSON.parse(body);
           const existing = readConfig() || {};
           const merged = Object.assign({}, existing, cfg);   // 合并，不覆盖 token/theme
-          if (merged.token === null || merged.token === '') delete merged.token;   // 空值 = 清除 token
           writeConfigFile(merged);
           const r = ensureStatusLine();
           res.writeHead(200, { 'Content-Type': 'application/json' });
