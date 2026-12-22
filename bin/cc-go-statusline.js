@@ -93,7 +93,7 @@ function ensureStatusLine() {
     ? cur.refreshInterval : STATUSLINE_REFRESH;
   if (cur && cur.type === 'command' && cur.command === command &&
       cur.refreshInterval === refreshInterval) {
-    return { ok: true, changed: false };
+    return { ok: true, changed: false, refreshInterval };
   }
   const old = !isOurs && cur && typeof cur.command === 'string' ? cur.command : null;
   s.statusLine = { type: 'command', command, refreshInterval };
@@ -110,7 +110,7 @@ function ensureStatusLine() {
       fs.writeFileSync(PREV_FILE, JSON.stringify({ statusLine: cur && typeof cur === 'object' ? cur : null }, null, 2));
     } catch (e) { /* 备份失败不阻断接入 */ }
   }
-  return { ok: true, changed: true, old };
+  return { ok: true, changed: true, old, refreshInterval };
 }
 
 // 读取覆盖前保存的原 statusLine（无则 null）
@@ -274,7 +274,7 @@ function serveConfig() {
           writeConfigFile(merged);
           const r = ensureStatusLine();
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ ok: true, statusLine: r.ok, warning: r.warning || null }));
+          res.end(JSON.stringify({ ok: true, statusLine: r.ok, warning: r.warning || null, refreshInterval: r.refreshInterval || null }));
         } catch (e) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: false, error: e.message }));

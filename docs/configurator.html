@@ -293,6 +293,10 @@
     100% { box-shadow:0 8px 28px rgba(52,211,153,0.35); }
   }
   .apply-btn:disabled { opacity:.6; cursor:default; }
+  .apply-note { margin-bottom:8px; text-align:center; font-size:12px; line-height:1.5; color:#6ee7b7; }
+  .apply-note:empty { display:none; }
+  .apply-note.warn { color:#ffb86c; }
+  .apply-note.err { color:#ff7b72; }
   .out { display:flex; flex-direction:column; gap:12px; margin-top:14px; }
   .out .row { display:flex; align-items:stretch; gap:8px; }
   .out .row .k { font-size:12px; color:var(--muted); width:96px; flex-shrink:0; display:flex; align-items:center; white-space:nowrap; }
@@ -473,6 +477,7 @@
         </details>
 
         <div class="apply-row" id="applyRow" style="display:none">
+          <div class="apply-note" id="applyNote"></div>
           <button class="apply-btn" id="applyBtn">一键生效</button>
         </div>
       </div>
@@ -879,6 +884,7 @@ function renderOutput() {
   $('jsonOut').textContent = json;
   const b64 = btoa(unescape(encodeURIComponent(json)));
   $('cmdOut').textContent = `cc-go-statusline set '${b64}'`;
+  if ($('applyNote')) setApplyNote('');
   scheduleFit();
 }
 
@@ -955,6 +961,13 @@ function copy(text, btn) {
 $('copyJson').addEventListener('click', (e) => copy($('jsonOut').textContent, e.currentTarget));
 $('copyCmd').addEventListener('click', (e) => copy($('cmdOut').textContent, e.currentTarget));
 
+function setApplyNote(text, cls) {
+  const el = $('applyNote');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'apply-note' + (cls ? ' ' + cls : '');
+}
+
 // 一键生效：仅通过 cc-go-statusline config（http://127.0.0.1）打开时可用
 if (location.protocol === 'http:' || location.protocol === 'https:') {
   $('applyRow').style.display = '';
@@ -970,16 +983,25 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       });
       const data = await res.json();
       if (data.ok) {
-        btn.textContent = data.warning ? '⚠ 已写入配置，状态栏接入失败' : '✓ 已生效，无需重启';
-        if (!data.warning) btn.classList.add('ok');
-        if (data.warning) console.warn(data.warning);
+        const secs = data.refreshInterval || 10;
+        if (data.warning) {
+          btn.textContent = '⚠ 已写入（状态栏接入失败）';
+          setApplyNote('配置已写入，但状态栏接入失败：' + data.warning, 'warn');
+          console.warn(data.warning);
+        } else {
+          btn.textContent = '✓ 已写入';
+          btn.classList.add('ok');
+          setApplyNote('配置已写入，最多 ' + secs + ' 秒内自动刷新生效（无需重启）');
+        }
         setTimeout(() => { btn.textContent = '一键生效'; btn.classList.remove('ok'); btn.disabled = false; }, 2500);
       } else {
         btn.textContent = '✗ ' + (data.error || '写入失败');
+        setApplyNote(data.error ? '写入失败：' + data.error : '写入失败', 'err');
         btn.disabled = false;
       }
     } catch (e) {
       btn.textContent = '✗ 服务未连接，用下方命令';
+      setApplyNote('服务未连接，可展开下方手动命令复制执行', 'err');
       btn.disabled = false;
     }
   });

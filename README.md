@@ -45,7 +45,7 @@ cc-go-statusline config
 
 1. 顶部切到「字段与顺序」：用开关控制显隐、拖动或 ↑/↓ 排序，点「+ ⏎ 换行」插入换行点
 2. 切到「配色风格」：选择预设默认 / 纯色 / 渐变 / 自由搭配并调整颜色（展开的配置会自动滚入视野）
-3. 点「**一键生效**」——写入 `~/.config/cc-go-statusline/config.json`，并同步确保 `statusLine` 已接入
+3. 点「**一键生效**」——写入 `~/.config/cc-go-statusline/config.json`，并同步确保 `statusLine` 已接入；按钮下方会提示「最多 N 秒内自动刷新生效」（N = `settings.json` 的 `refreshInterval`，默认 10）
 
 有 `refreshInterval: 10` 时最多 10 秒自动刷新（无需重启）；没有就重启 Claude Code。
 

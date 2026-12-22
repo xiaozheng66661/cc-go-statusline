@@ -206,6 +206,7 @@ async function testConfigServer() {
     const apply = await request(port, 'POST', '/apply', JSON.stringify({ segments: ['dir', 'cache'], style: 'default' }));
     assert.strictEqual(apply.status, 200);
     assert.strictEqual(JSON.parse(apply.body).ok, true);
+    assert.strictEqual(JSON.parse(apply.body).refreshInterval, 10);
     const saved = JSON.parse(fs.readFileSync(path.join(home, '.config', 'cc-go-statusline', 'config.json'), 'utf8'));
     assert.deepStrictEqual(saved.segments, ['dir', 'cache']);
     assert.strictEqual(saved.token, 'oc_sk_secret', '/apply keeps existing token');
