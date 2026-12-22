@@ -989,8 +989,13 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
   });
 }
 
-// 本地一键生效时输出区默认折叠；直接打开静态页时展开（需手动复制命令）
-if (!(location.protocol === 'http:' || location.protocol === 'https:')) $('outDetails').open = true;
+// 本地一键生效模式不需要输出区（配置预览与终端预览重复，手动命令用不上）；
+// 直接打开静态页时保留并展开，作为手动复制命令的兜底
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  $('outDetails').style.display = 'none';
+} else {
+  $('outDetails').open = true;
+}
 
 // 顶部 Tab：字段与顺序 / 配色风格（切换不重算列高，右栏回到顶部）
 function switchTab(tab) {
