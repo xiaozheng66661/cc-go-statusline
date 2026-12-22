@@ -241,8 +241,7 @@ npm uninstall -g cc-go-statusline   # 删除命令本身
 cc-go-statusline/
 ├── bin/cc-go-statusline.js   # CLI 入口（状态栏渲染 + 配置器服务）
 ├── docs/
-│   ├── configurator.html     # 可视化配置器
-│   └── preview.html          # 效果预览
+│   └── configurator.html     # 可视化配置器
 ├── package.json
 ├── LICENSE
 └── README.md
