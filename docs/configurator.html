@@ -168,6 +168,7 @@
 
   .pills { display:flex; gap:7px; flex-wrap:wrap; }
   .pill {
+    display:inline-flex; align-items:center; gap:5px;
     padding:5px 12px; border-radius:999px; cursor:pointer; font-size:12px;
     font-family:"Cascadia Mono","Consolas",monospace;
     border:1px solid var(--border); color:var(--muted); background:transparent; transition:all .18s;
@@ -178,6 +179,22 @@
     border-color:var(--accent); color:#fff;
     box-shadow:0 0 14px rgba(157,123,255,0.25);
   }
+  .pill-dot {
+    width:9px; height:9px; border-radius:50%; display:inline-block; flex-shrink:0;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,0.25);
+  }
+  .pill-dot.default { background:linear-gradient(135deg,#e8e8f2 50%,#5f5f5f 50%); }
+  .pill-dot.solid { background:#5fd7ff; }
+  .pill-dot.gradient { background:linear-gradient(90deg,#ff3b30,#ffcc00,#34c759,#00c7be,#5856d6); }
+  .pill-dot.custom { background:conic-gradient(#5fd7ff,#af5fd7,#ff87d7,#5fd700,#ff8700,#5fd7ff); }
+  .grad-dot {
+    width:24px; height:8px; border-radius:4px; display:inline-block; flex-shrink:0;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,0.16);
+  }
+  .grad-dot[data-grad-swatch="rainbow"] { background:linear-gradient(90deg,#ff3b30,#ff9500,#ffcc00,#34c759,#00c7be,#5856d6); }
+  .grad-dot[data-grad-swatch="violet"] { background:linear-gradient(90deg,#7c3aed,#3b82f6); }
+  .grad-dot[data-grad-swatch="sunset"] { background:linear-gradient(90deg,#f97316,#ec4899,#8b5cf6); }
+  .grad-dot[data-grad-swatch="aurora"] { background:linear-gradient(90deg,#10b981,#06b6d4,#8b5cf6); }
   .gradient-cfg { margin-top:12px; }
   .color-hint { font-size:11px; color:var(--muted); display:block; margin-bottom:7px; }
   .pills.small .pill { padding:3px 10px; font-size:11px; }
@@ -215,18 +232,23 @@
     border:1px solid rgba(255,255,255,0.14) !important;
   }
   .cc-pkr .pcr-swatches > button { border-radius:5px; }
-  .custom-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:9px; font-size:12px; color:var(--muted); }
-  .custom-head label { display:flex; align-items:center; gap:5px; cursor:pointer; }
+  .custom-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; color:var(--muted); }
+  .custom-head .linked-toggle { display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:var(--fg); }
+  .theme-switch { display:inline-flex; align-items:center; gap:6px; }
+  .theme-switch .theme-label { font-size:11px; color:var(--dim); }
   .custom-head .pal-reset { margin-left:auto; }
+  .custom-hint { font-size:11px; color:var(--dim); margin:-2px 0 8px; }
   .pal-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px 16px; }
   .pal-row { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); }
   .pal-row .pal-name { flex:1; min-width:0; }
   .pal-reset {
-    border:1px solid var(--border); background:transparent; color:var(--dim);
+    border:1px solid transparent; background:transparent; color:var(--dim);
     border-radius:6px; font-size:10px; padding:2px 6px; cursor:pointer; font-family:inherit;
+    opacity:.75; transition:all .15s;
   }
-  .pal-reset:hover:not(:disabled) { color:var(--fg); border-color:var(--border-hi); }
-  .pal-reset:disabled { opacity:.35; cursor:default; }
+  .pal-reset:not(:disabled) { border-color:var(--border); color:var(--muted); opacity:1; }
+  .pal-reset:hover:not(:disabled) { color:var(--fg); border-color:var(--border-hi); background:rgba(157,123,255,0.1); }
+  .pal-reset:disabled { opacity:.3; cursor:default; }
   .pal-hint { font-size:11px; color:var(--dim); margin-top:8px; }
   .pal-details { margin-top:10px; }
   .pal-details summary {
@@ -352,10 +374,10 @@
           <div class="cfg-block">
             <span class="cfg-label">配色风格</span>
             <div class="pills" id="stylePills">
-              <span class="pill active" data-style="default">预设默认</span>
-              <span class="pill" data-style="solid">纯色</span>
-              <span class="pill" data-style="gradient">渐变</span>
-              <span class="pill" data-style="custom">自由搭配</span>
+              <span class="pill active" data-style="default"><span class="pill-dot default"></span>预设默认</span>
+              <span class="pill" data-style="solid"><span class="pill-dot solid" id="styleSolidDot"></span>纯色</span>
+              <span class="pill" data-style="gradient"><span class="pill-dot gradient"></span>渐变</span>
+              <span class="pill" data-style="custom"><span class="pill-dot custom"></span>自由搭配</span>
             </div>
             <div class="solid-cfg" id="solidCfg" style="display:none">
               <span class="color-hint">选一个颜色（整行统一）；圆点 ● 保持绿/橙/红状态色</span>
@@ -377,11 +399,11 @@
             <div class="gradient-cfg" id="gradientCfg" style="display:none">
               <span class="color-hint">渐变方案：</span>
               <div class="pills small" id="gradPills">
-                <span class="pill active" data-grad="rainbow">彩虹</span>
-                <span class="pill" data-grad="violet">紫蓝</span>
-                <span class="pill" data-grad="sunset">黄昏</span>
-                <span class="pill" data-grad="aurora">极光</span>
-                <span class="pill" data-grad="custom">自定义</span>
+                <span class="pill active" data-grad="rainbow"><span class="grad-dot" data-grad-swatch="rainbow"></span>彩虹</span>
+                <span class="pill" data-grad="violet"><span class="grad-dot" data-grad-swatch="violet"></span>紫蓝</span>
+                <span class="pill" data-grad="sunset"><span class="grad-dot" data-grad-swatch="sunset"></span>黄昏</span>
+                <span class="pill" data-grad="aurora"><span class="grad-dot" data-grad-swatch="aurora"></span>极光</span>
+                <span class="pill" data-grad="custom"><span class="grad-dot" id="gradCustomDot" style="background:linear-gradient(90deg,#ff3b30,#5856d6)"></span>自定义</span>
               </div>
               <div class="grad-custom" id="gradCustom" style="display:none">
                 <span class="color-hint" style="margin:0">起止色：</span>
@@ -397,13 +419,20 @@
             </div>
             <div class="custom-cfg" id="customCfg" style="display:none">
               <div class="custom-head">
-                <label><input type="checkbox" id="paletteLinked" checked> 亮暗共用</label>
-                <div class="pills small" id="paletteThemePills" style="display:none">
-                  <span class="pill active" data-ptheme="dark">暗色</span>
-                  <span class="pill" data-ptheme="light">亮色</span>
+                <label class="linked-toggle">
+                  <span class="switch"><input type="checkbox" id="paletteLinked" checked><span class="slider"></span></span>
+                  <span>亮暗共用</span>
+                </label>
+                <div class="theme-switch" id="paletteThemeSwitch" style="display:none">
+                  <span class="theme-label">编辑</span>
+                  <div class="pills small" id="paletteThemePills">
+                    <span class="pill active" data-ptheme="dark">暗色</span>
+                    <span class="pill" data-ptheme="light">亮色</span>
+                  </div>
                 </div>
                 <button type="button" class="pal-reset" id="paletteResetAll">全部恢复默认</button>
               </div>
+              <div class="custom-hint" id="paletteLinkedHint">亮暗共用：修改同时作用于暗色 / 亮色主题</div>
               <div id="paletteFields"></div>
             </div>
           </div>
@@ -990,6 +1019,7 @@ function destroyPicker(p) {
 function updateSolidUI() {
   $('solidColorChip').style.background = state.solidColor;
   $('solidColorHex').textContent = state.solidColor;
+  $('styleSolidDot').style.background = state.solidColor;
   document.querySelectorAll('#solidSwatches .swatch').forEach(s =>
     s.classList.toggle('active', (s.dataset.color || '').toLowerCase() === state.solidColor.toLowerCase()));
 }
@@ -1016,6 +1046,8 @@ function updateGradColorUI(which) {
   const chip = $('grad' + cap + 'Chip'), hex = $('grad' + cap + 'Hex');
   if (chip) chip.style.background = val;
   if (hex) hex.textContent = val;
+  const customDot = $('gradCustomDot');
+  if (customDot) customDot.style.background = `linear-gradient(90deg, ${state.gradStart}, ${state.gradEnd})`;
 }
 function makeGradPicker(id, which) {
   createColorPicker($(id), {
@@ -1077,7 +1109,7 @@ function renderPaletteUI() {
       const shown = hex6(raw) || defaultPaletteColor(f.key, theme);
       chip.style.background = shown;
       hexText.textContent = shown;
-      reset.textContent = raw ? '重置' : '默认';
+      reset.textContent = raw ? '↺ 重置' : '默认';
       reset.disabled = !raw;
     };
     const apply = (c) => {
@@ -1166,10 +1198,11 @@ function syncStyleUI() {
   $('gradientCfg').style.display = style === 'gradient' ? '' : 'none';
   $('gradCustom').style.display = (style === 'gradient' && state.gradPreset === 'custom') ? '' : 'none';
   $('customCfg').style.display = style === 'custom' ? '' : 'none';
-  if (style === 'solid') updateSolidUI();
+  updateSolidUI();
   if (style === 'custom') {
     $('paletteLinked').checked = state.paletteLinked;
-    $('paletteThemePills').style.display = state.paletteLinked ? 'none' : '';
+    $('paletteThemeSwitch').style.display = state.paletteLinked ? 'none' : '';
+    $('paletteLinkedHint').style.display = state.paletteLinked ? '' : 'none';
     document.querySelectorAll('#paletteThemePills .pill').forEach(p =>
       p.classList.toggle('active', p.dataset.ptheme === state.paletteTheme));
     renderPaletteUI();
