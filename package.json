@@ -31,7 +31,7 @@
     "anthropic"
   ],
   "scripts": {
-    "test": "node bin/cc-go-statusline.js --help",
+    "test": "node test/smoke.js",
     "postinstall": "node bin/cc-go-statusline.js install"
   }
 }
