@@ -837,7 +837,13 @@ function fitColumns() {
   }
   const scrollTop = right.scrollTop;
   right.style.height = 'auto';
-  const contentH = right.scrollHeight;
+  let contentH = right.scrollHeight;
+  // 输出折叠区展开/收起不参与列高计算，避免左栏预览跟着跳动
+  const details = $('outDetails');
+  const summary = details && details.querySelector('summary');
+  if (details && details.open && summary) {
+    contentH = contentH - details.offsetHeight + summary.offsetHeight;
+  }
   const h = Math.round(Math.min(layout.clientHeight, 760, Math.max(540, contentH)));
   right.style.height = h + 'px';
   left.style.height = h + 'px';
@@ -894,7 +900,6 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 
 // 本地一键生效时输出区默认折叠；直接打开静态页时展开（需手动复制命令）
 if (!(location.protocol === 'http:' || location.protocol === 'https:')) $('outDetails').open = true;
-$('outDetails').addEventListener('toggle', scheduleFit);
 
 // 配色风格切换
 document.querySelectorAll('#stylePills .pill').forEach(p => p.addEventListener('click', () => {
