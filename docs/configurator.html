@@ -108,7 +108,21 @@
   /* ===== 配置面板（右栏） ===== */
   .config { padding:16px 18px; border-radius:13px; background:var(--panel); border:1px solid var(--border); }
   .cfg-block + .cfg-block { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
-  .cfg-block, .grad-custom { scroll-margin: 8px; }
+  .cfg-tabs {
+    display:flex; gap:6px; padding:3px; margin-bottom:14px;
+    background:var(--surface); border:1px solid var(--border); border-radius:9px;
+  }
+  .cfg-tab {
+    flex:1; padding:7px 10px; border:none; border-radius:7px; background:transparent;
+    color:var(--muted); font:inherit; font-size:12px; font-weight:600; cursor:pointer; transition:all .18s;
+  }
+  .cfg-tab:hover { color:var(--fg); }
+  .cfg-tab.active {
+    background:linear-gradient(135deg, rgba(157,123,255,0.25), rgba(34,211,238,0.18));
+    color:#fff; box-shadow:0 0 12px rgba(157,123,255,0.18);
+  }
+  .cfg-pane { display:none; }
+  .cfg-pane.active { display:block; }
   .cfg-label { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:11px; display:block; }
   .field-list {
     display:flex; flex-direction:column; background:var(--surface);
@@ -367,13 +381,20 @@
       <!-- 右：配置 + 输出（实时生成） -->
       <div class="right">
         <div class="config">
+          <div class="cfg-tabs" role="tablist">
+            <button type="button" class="cfg-tab active" data-tab="fields" role="tab" aria-selected="true">字段与顺序</button>
+            <button type="button" class="cfg-tab" data-tab="style" role="tab" aria-selected="false">配色风格</button>
+          </div>
+          <div class="cfg-pane active" data-pane="fields">
           <div class="cfg-block">
-            <span class="cfg-label">字段与顺序 · 拖动或 ↑↓ 排序，开关控制显示</span>
+            <span class="cfg-label">拖动或 ↑↓ 排序，开关控制显示</span>
             <div class="field-list" id="fieldList"></div>
             <button type="button" class="add-break" id="addBreakBtn">+ ⏎ 换行</button>
           </div>
-          <div class="cfg-block" id="styleBlock">
-            <span class="cfg-label">配色风格</span>
+          </div>
+          <div class="cfg-pane" data-pane="style">
+          <div class="cfg-block">
+            <span class="cfg-label">选择风格并调整颜色</span>
             <div class="pills" id="stylePills">
               <span class="pill active" data-style="default"><span class="pill-dot default"></span>预设默认</span>
               <span class="pill" data-style="solid"><span class="pill-dot solid" id="styleSolidDot"></span>纯色</span>
@@ -436,6 +457,7 @@
               <div class="custom-hint" id="paletteLinkedHint">亮暗共用：修改同时作用于暗色 / 亮色主题</div>
               <div id="paletteFields"></div>
             </div>
+          </div>
           </div>
         </div>
 
@@ -522,6 +544,7 @@ const state = {
   paletteTheme: 'dark',
   previewMode: 'multi',
   cacheFlag: null,   // config.cache：false=用户显式取消缓存；null/true=默认勾选
+  tab: 'fields',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -863,7 +886,7 @@ function renderOutput() {
   scheduleFit();
 }
 
-// 两栏高度同步：右栏按内容自然高度（下限 540、上限 760，且不超过可用高度），
+// 两栏高度同步：右栏按内容自然高度（下限 580、上限 760，且不超过可用高度），
 // 左右设为同一高度；两个终端等分左栏，底部与右栏自动齐平，左栏不滚动
 let fitRaf = 0;
 function scheduleFit() {
@@ -889,21 +912,36 @@ function fitColumns() {
   if (details && details.open && summary) {
     contentH = contentH - details.offsetHeight + summary.offsetHeight;
   }
-  const h = Math.round(Math.min(layout.clientHeight, 760, Math.max(540, contentH)));
+  // 自由搭配的状态色折叠区同理：展开不改变列高
+  const palDetails = document.querySelector('.pal-details');
+  if (palDetails && palDetails.open) {
+    const ps = palDetails.querySelector('summary');
+    if (ps) contentH = contentH - palDetails.offsetHeight + ps.offsetHeight;
+  }
+  const h = Math.round(Math.min(layout.clientHeight, 760, Math.max(580, contentH)));
   right.style.height = h + 'px';
   left.style.height = h + 'px';
   right.scrollTop = scrollTop;
 }
-
-// 展开新配置后自动滚到可见位置（等布局/列高同步完成再滚）
-function revealBlock(el, block = 'start') {
-  if (!el) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    el.scrollIntoView({ behavior: 'smooth', block, inline: 'nearest' });
-  }));
-}
 window.addEventListener('resize', scheduleFit);
 window.addEventListener('load', scheduleFit);
+
+// 只在右栏内部滚动，把目标元素尽量完整露出来（左栏高度不变）
+function ensureVisible(el) {
+  if (!el || !el.offsetParent) return;
+  const right = document.querySelector('.right');
+  if (!right) return;
+  const r = right.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  const pad = 12;
+  const avail = r.height - pad * 2;
+  let top = null;
+  if (b.height > avail) top = right.scrollTop + (b.top - r.top) - pad;
+  else if (b.bottom > r.bottom - pad) top = right.scrollTop + (b.bottom - r.bottom) + pad;
+  else if (b.top < r.top + pad) top = right.scrollTop - (r.top + pad - b.top);
+  if (top === null) return;
+  right.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
 function copy(text, btn) {
   const done = () => { btn.textContent = '已复制 ✓'; btn.classList.add('ok');
     setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('ok'); }, 1500); };
@@ -954,13 +992,30 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 // 本地一键生效时输出区默认折叠；直接打开静态页时展开（需手动复制命令）
 if (!(location.protocol === 'http:' || location.protocol === 'https:')) $('outDetails').open = true;
 
+// 顶部 Tab：字段与顺序 / 配色风格（切换不重算列高，右栏回到顶部）
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.cfg-tab').forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.cfg-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === tab));
+  const right = document.querySelector('.right');
+  if (right) right.scrollTop = 0;
+}
+document.querySelectorAll('.cfg-tab').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.tab !== state.tab) switchTab(b.dataset.tab);
+}));
+
 // 配色风格切换
 document.querySelectorAll('#stylePills .pill').forEach(p => p.addEventListener('click', () => {
   document.querySelectorAll('#stylePills .pill').forEach(x => x.classList.toggle('active', x === p));
   state.style = p.dataset.style;
   syncStyleUI();
   renderAll();
-  revealBlock($('styleBlock'), 'start');
+  const target = { solid: 'solidCfg', gradient: 'gradientCfg', custom: 'customCfg' }[state.style];
+  if (target) requestAnimationFrame(() => ensureVisible($(target)));
 }));
 
 // Pickr 取色器（离线打包在 vendor/），所有色块共用一套暗色浮层
@@ -1160,7 +1215,11 @@ function renderPaletteUI() {
   const details = document.createElement('details');
   details.className = 'pal-details';
   details.open = paletteStatusOpen;
-  details.addEventListener('toggle', () => { paletteStatusOpen = details.open; scheduleFit(); });
+  details.addEventListener('toggle', () => {
+    paletteStatusOpen = details.open;
+    scheduleFit();
+    if (details.open) requestAnimationFrame(() => ensureVisible(details));
+  });
   const summary = document.createElement('summary');
   summary.textContent = '状态色（占用 低/中/高 · 思考强度 5 档）';
   details.appendChild(summary);
@@ -1201,7 +1260,7 @@ document.querySelectorAll('#gradPills .pill').forEach(p => p.addEventListener('c
   state.gradPreset = p.dataset.grad;
   syncStyleUI();
   renderAll();
-  if (state.gradPreset === 'custom') revealBlock($('gradCustom'), 'nearest');
+  if (state.gradPreset === 'custom') requestAnimationFrame(() => ensureVisible($('gradCustom')));
 }));
 function syncStyleUI() {
   const style = state.style;
