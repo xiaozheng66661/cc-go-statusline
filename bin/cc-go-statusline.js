@@ -494,6 +494,12 @@ const GRADIENT_PRESETS = {
   violet:  ['#7c3aed', '#3b82f6'],
   sunset:  ['#f97316', '#ec4899', '#8b5cf6'],
   aurora:  ['#10b981', '#06b6d4', '#8b5cf6'],
+  // 流行终端主题配色（官方调色板）
+  tokyo:      ['#7dcfff', '#7aa2f7', '#bb9af7'],
+  catppuccin: ['#89dceb', '#89b4fa', '#cba6f7', '#f5c2e7'],
+  dracula:    ['#8be9fd', '#bd93f9', '#ff79c6'],
+  rosepine:   ['#ebbcba', '#c4a7e7', '#9ccfd8'],
+  gruvbox:    ['#fabd2f', '#fe8019', '#fb4934'],
 };
 function stripAnsi(s) { return String(s).replace(/\x1b\[[0-9;]*m/g, ''); }
 // 读取渐变 stops：config.gradient 数组 / 预设名，仅在 style=gradient 时生效

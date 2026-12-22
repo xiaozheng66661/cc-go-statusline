@@ -115,7 +115,7 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 { "style": "gradient", "gradient": "rainbow" }
 ```
 
-预设名：`rainbow`、`violet`、`sunset`、`aurora`；自定义起止色：
+预设名：`tokyo`（东京夜）、`catppuccin`（粉彩）、`dracula`（德古拉）、`rosepine`（玫瑰松）、`gruvbox`（暖焰）、`rainbow`（彩虹）、`violet`（紫蓝）、`sunset`（黄昏）、`aurora`（极光）；自定义起止色：
 
 ```json
 { "style": "gradient", "gradient": ["#ff3b30", "#5856d6"] }
