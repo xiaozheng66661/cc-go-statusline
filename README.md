@@ -1,6 +1,6 @@
 # cc-go-statusline
 
-Claude Code CLI 状态栏，**专注 OpenCode Go** 场景：目录 / 模型 / 思考强度 / 时间 / 上下文 / Go 额度（5h·7d·30d）/ git 分支，带可视化配置器。
+Claude Code CLI 状态栏，**专注 OpenCode Go** 场景：目录 / 模型 / 思考强度 / 时间 / 上下文 / 缓存 / Go 额度（5h·7d·30d）/ git 分支，带可视化配置器。
 
 ![可视化配置器](docs/screenshot.png)
 
@@ -77,7 +77,7 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 
 | 字段 | 说明 |
 | --- | --- |
-| `dir` | 目录：项目根显示项目名；子目录显示 `~/相对路径`（≤2 层完整，>2 层只留最后两层，`~/a/b/c/d/e/f` → `~/e/f`）；项目外显示目录名。名字本身超 24 字符时从头部精简、保留尾部（如 `…oject-name`） |
+| `dir` | 目录：项目根显示项目名；子目录显示 `~/相对路径`（≤2 层完整，>2 层只留最后两层，`~/a/b/c/d/e/f` → `~/e/f`）；项目外显示目录名。名字完整显示，不截断 |
 | `model` | 模型名 |
 | `effort` | 思考强度（low/medium/high/xhigh/max） |
 | `time` | 当前时间 HH:MM |

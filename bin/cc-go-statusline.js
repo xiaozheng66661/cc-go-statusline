@@ -3,9 +3,9 @@
 
 // cc-go-statusline —— Claude Code 状态栏，专注 OpenCode Go。
 // 从 stdin 读 Claude Code 会话 JSON，打印一行 ANSI 彩色文本。
-// 字段（默认顺序）：目录 · 模型 · 思考强度 · 上下文百分比 · Go 额度(5h/7d/30d) · git 分支
+// 字段（默认顺序）：目录 · 模型 · 思考强度 · 时间 · 上下文 · 缓存 · Go 额度(5h/7d/30d) · git 分支
 //
-// 配色自动跟随 Claude Code 的 theme（读 settings.json）：dark* → 暗色蓝紫，light* → 深色亮底。
+// 默认灰跟随 Claude Code 主题色，其他风格（纯色/渐变/自由搭配）按所选颜色。
 // OpenCode Go 额度走官方接口 https://opencode.ai/inference/go/v1/usage（与控制台同源），60s 缓存 + 后台子进程刷新。
 
 const fs = require('fs');
@@ -44,6 +44,16 @@ const LOCK_TTL   = 15 * 1000;
 function readConfig() {
   try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); }
   catch (e) { return null; }
+}
+
+// 写 config.json（可能含 token）：目录 700、临时文件 600 原子替换
+function writeConfigFile(obj) {
+  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+  const tmp = CONFIG_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), { mode: 0o600 });
+  try { fs.chmodSync(tmp, 0o600); } catch (e) { /* Windows 等平台忽略 */ }
+  fs.renameSync(tmp, CONFIG_FILE);
+  try { fs.chmodSync(CONFIG_DIR, 0o700); } catch (e) { /* ignore */ }
 }
 
 // 生成指向当前脚本的绝对命令（node 绝对路径 + 脚本绝对路径），不依赖 shell PATH
@@ -147,8 +157,7 @@ function applyConfig(input) {
     const existing = readConfig() || {};
     // 合并而非覆盖：保留用户已有的 token / theme 等字段，只更新本次传入的
     const merged = Object.assign({}, existing, cfg);
-    fs.mkdirSync(CONFIG_DIR, { recursive: true });
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2));
+    writeConfigFile(merged);
     console.log('✓ 配置已写入 ' + CONFIG_FILE);
     const r = ensureStatusLine();
     if (r.changed) {
@@ -262,8 +271,7 @@ function serveConfig() {
           const existing = readConfig() || {};
           const merged = Object.assign({}, existing, cfg);   // 合并，不覆盖 token/theme
           if (merged.token === null || merged.token === '') delete merged.token;   // 空值 = 清除 token
-          fs.mkdirSync(CONFIG_DIR, { recursive: true });
-          fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2));
+          writeConfigFile(merged);
           const r = ensureStatusLine();
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: true, statusLine: r.ok, warning: r.warning || null }));
@@ -675,12 +683,6 @@ function getCwd(data) {
   return isStr(get(get(data, 'workspace'), 'current_dir')) || isStr(get(data, 'cwd'));
 }
 
-function truncate(s, max) {
-  if (s.length <= max) return s;
-  // 从头部精简、保留尾部：最能区分路径的结尾完整显示（very-long-name → …long-name）
-  return '…' + s.slice(-(max - 1));
-}
-
 // 目录：项目根显示项目名，子目录显示 ~/相对路径（~ = project_dir）
 function segDir(data) {
   const cwd = getCwd(data);
@@ -690,7 +692,7 @@ function segDir(data) {
   const base = (p) => norm(p).split('/').pop() || p;
 
   if (proj && norm(cwd) === norm(proj)) {
-    return paintColor(DIR, truncate(base(proj), 24));            // 项目根 → 项目名
+    return paintColor(DIR, base(proj));                           // 项目根 → 项目名
   }
   if (proj && norm(cwd).startsWith(norm(proj) + '/')) {
     const rel = norm(cwd).slice(norm(proj).length + 1);
@@ -699,7 +701,7 @@ function segDir(data) {
     const shown = segs.length <= 2 ? rel : segs.slice(-2).join('/');
     return paintColor(DIR, '~/' + shown);
   }
-  return paintColor(DIR, truncate(base(cwd), 24));              // 项目外 → basename
+  return paintColor(DIR, base(cwd));                              // 项目外 → basename
 }
 
 function segModel(data) {
@@ -887,7 +889,8 @@ function printHelp() {
   （cache：prompt_cache 缓存状态，caching_observed 为 true 才显示）
 
 配色（config.style）：
-  default（默认灰：终端默认前景色 + dim）· gradient（整行渐变）· colorful（多彩）
+  default（预设默认：跟 Claude Code 主题灰）· solid（纯色，配 color）
+  gradient（整行渐变）· custom（自由搭配，配 palette）
   gradient 预设：rainbow / violet / sunset / aurora，或 ["#起", "#止"]
 
 token 优先级（从高到低）：
