@@ -542,6 +542,7 @@ const state = {
   paletteTheme: 'dark',
   previewMode: 'multi',
   hasToken: false,
+  cacheFlag: null,   // config.cache：false=用户显式取消缓存；null/true=默认勾选
 };
 
 const $ = (id) => document.getElementById(id);
@@ -849,6 +850,9 @@ function renderPreview() { renderStatusline('dark'); renderStatusline('light'); 
 function buildConfig() {
   // 换行点 '\n' 也要保留（它不是字段，state.enabled 里没有）
   const cfg = { segments: state.order.filter(id => id === '\n' || state.enabled[id]), style: state.style };
+  // cache 默认勾选；显式取消写 false，再次开启写 true 覆盖旧的 false
+  if (!state.enabled.cache) cfg.cache = false;
+  else if (state.cacheFlag === false) cfg.cache = true;
   if (state.style === 'solid') {
     cfg.color = state.solidColor;
   } else if (state.style === 'gradient') {
@@ -1253,12 +1257,22 @@ async function loadExistingConfig() {
     const cfg = await res.json();
     if (!cfg || typeof cfg !== 'object') return;
     state.hasToken = !!cfg.hasToken;
+    // 老配置的 segments 里没有 cache：默认勾选（除非用户显式存过 cache:false）
+    state.cacheFlag = cfg.cache === false ? false : (cfg.cache === true ? true : null);
     if (Array.isArray(cfg.segments)) {
       const inSegs = new Set(cfg.segments.filter(s => s !== '\n'));
-      for (const f of FIELDS) state.enabled[f.id] = inSegs.has(f.id);
+      for (const f of FIELDS) {
+        state.enabled[f.id] = f.id === 'cache' ? state.cacheFlag !== false : inSegs.has(f.id);
+      }
       const order = cfg.segments.slice();
+      if (!order.includes('cache')) {
+        const ci = order.indexOf('context');
+        if (ci >= 0) order.splice(ci + 1, 0, 'cache'); else order.push('cache');
+      }
       for (const f of FIELDS) if (!order.includes(f.id)) order.push(f.id);
       state.order = order;
+    } else if (state.cacheFlag === false) {
+      state.enabled.cache = false;
     }
     const UI_STYLES = ['default', 'solid', 'gradient', 'custom'];
     state.style = UI_STYLES.includes(cfg.style) ? cfg.style : 'default';

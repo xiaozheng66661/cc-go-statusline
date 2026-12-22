@@ -9,7 +9,7 @@
 
 ### 新增
 - **配置器 token 输入**：底部新增「OpenCode Go token」输入框，点「一键生效」写入 `config.json` 的 `token`；`/config` 只回 `hasToken` 不回明文；支持一键「清除」
-- **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序，自由搭配色 `palette.cache`（默认沿用时间色）
+- **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序（默认勾选），自由搭配色 `palette.cache`（默认沿用时间色）
 - **目录段精简**：子目录 ≤2 层完整显示，>2 层只留最后两层（`~/a/b/c/d/e/f` → `~/e/f`）；目录名不再按长度截断/加省略号，完整显示
 
 ## [0.3.0] - 2026-12-21
