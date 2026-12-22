@@ -108,6 +108,7 @@
   /* ===== 配置面板（右栏） ===== */
   .config { padding:16px 18px; border-radius:13px; background:var(--panel); border:1px solid var(--border); }
   .cfg-block + .cfg-block { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
+  .cfg-block, .grad-custom { scroll-margin: 8px; }
   .cfg-label { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:11px; display:block; }
   .field-list {
     display:flex; flex-direction:column; background:var(--surface);
@@ -371,7 +372,7 @@
             <div class="field-list" id="fieldList"></div>
             <button type="button" class="add-break" id="addBreakBtn">+ ⏎ 换行</button>
           </div>
-          <div class="cfg-block">
+          <div class="cfg-block" id="styleBlock">
             <span class="cfg-label">配色风格</span>
             <div class="pills" id="stylePills">
               <span class="pill active" data-style="default"><span class="pill-dot default"></span>预设默认</span>
@@ -893,6 +894,14 @@ function fitColumns() {
   left.style.height = h + 'px';
   right.scrollTop = scrollTop;
 }
+
+// 展开新配置后自动滚到可见位置（等布局/列高同步完成再滚）
+function revealBlock(el, block = 'start') {
+  if (!el) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.scrollIntoView({ behavior: 'smooth', block, inline: 'nearest' });
+  }));
+}
 window.addEventListener('resize', scheduleFit);
 window.addEventListener('load', scheduleFit);
 function copy(text, btn) {
@@ -951,6 +960,7 @@ document.querySelectorAll('#stylePills .pill').forEach(p => p.addEventListener('
   state.style = p.dataset.style;
   syncStyleUI();
   renderAll();
+  revealBlock($('styleBlock'), 'start');
 }));
 
 // Pickr 取色器（离线打包在 vendor/），所有色块共用一套暗色浮层
@@ -1191,6 +1201,7 @@ document.querySelectorAll('#gradPills .pill').forEach(p => p.addEventListener('c
   state.gradPreset = p.dataset.grad;
   syncStyleUI();
   renderAll();
+  if (state.gradPreset === 'custom') revealBlock($('gradCustom'), 'nearest');
 }));
 function syncStyleUI() {
   const style = state.style;
