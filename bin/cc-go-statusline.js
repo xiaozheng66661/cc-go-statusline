@@ -36,7 +36,7 @@ const CONFIG_DIR  = path.join(os.homedir(), '.config', 'cc-go-statusline');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
 const CACHE_FILE  = path.join(CONFIG_DIR, 'usage-cache.json');
 const LOCK_FILE   = path.join(CONFIG_DIR, 'usage-cache.lock');
-const CACHE_DISPLAY_FILE = path.join(CONFIG_DIR, 'cache-display.json');   // 缓存命中率防闪烁状态
+const DISPLAY_STATE_FILE = path.join(CONFIG_DIR, 'display-state.json');   // 百分比防闪烁状态（上下文/缓存）
 const PREV_FILE   = path.join(CONFIG_DIR, 'prev-statusline.json');   // 覆盖前的原 statusLine，uninstall 时还原
 const GO_USAGE_URL = 'https://opencode.ai/inference/go/v1/usage';
 const CACHE_TTL  = 60 * 1000;
@@ -723,8 +723,13 @@ function segContext(data) {
     const size = isNum(get(cw, 'context_window_size'));
     if (inTok !== null && size !== null && size > 0) pct = (inTok / size) * 100;
   }
-  if (pct === null) return null;
-  pct = Math.max(0, Math.min(100, pct));
+  if (pct === null) {
+    pct = smoothPercent('ctx', data, null);
+    if (pct === null) return null;
+  } else {
+    pct = Math.max(0, Math.min(100, pct));
+    pct = smoothPercent('ctx', data, pct);
+  }
   const dots = CTX_DOT_COLORS[detectTheme()] || CTX_DOT_COLORS.dark;
   const dotColor = pct < 50 ? dots.low : (pct < 80 ? dots.mid : dots.high);
   return paintColor(dotColor, '●') + ' ' + paintColor(levelColor(pct), Math.round(pct) + '%');
@@ -741,34 +746,34 @@ function fmtExpires(v) {
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
-// 状态栏刷新瞬间 prompt_cache 可能短暂报 0/%（随后恢复），沿用同一会话上次有效值避免 99→0→98 闪跳
-const CACHE_RATIO_HOLD_MS = 2 * 60 * 1000;
-function cachePct(ratio) {
-  return Math.round(ratio <= 1 ? ratio * 100 : ratio);  // 0-1 小数或已是百分比
-}
-function smoothCacheRatio(data, ratio) {
+// 状态栏刷新瞬间，上下文/缓存百分比可能短暂上报 0 或缺失；沿用同会话上次有效值避免 99→0→98 闪跳
+const PERCENT_HOLD_MS = 2 * 60 * 1000;
+function smoothPercent(kind, data, pct) {
   const now = Date.now();
-  const key = isStr(get(data, 'session_id')) || '_';
+  const key = kind + ':' + (isStr(get(data, 'session_id')) || '_');
   let state = {};
-  try { state = JSON.parse(fs.readFileSync(CACHE_DISPLAY_FILE, 'utf8')) || {}; } catch (e) { /* ignore */ }
+  try { state = JSON.parse(fs.readFileSync(DISPLAY_STATE_FILE, 'utf8')) || {}; } catch (e) { /* ignore */ }
   const last = state[key];
-  const fresh = last && isNum(last.ratio) !== null && last.ratio > 0 &&
-    isNum(last.ts) !== null && now - last.ts < CACHE_RATIO_HOLD_MS;
-  const incomingPct = ratio === null ? null : cachePct(ratio);
-  if ((ratio === null || incomingPct <= 0) && fresh) return last.ratio;
-  if (ratio !== null && incomingPct > 0 &&
-      (!last || last.ratio !== ratio || now - (isNum(last.ts) || 0) > 30 * 1000)) {
-    state[key] = { ratio, ts: now };
+  const fresh = last && isNum(last.value) !== null && last.value > 0 &&
+    isNum(last.ts) !== null && now - last.ts < PERCENT_HOLD_MS;
+  if ((pct === null || pct <= 0) && fresh) return last.value;
+  if (pct !== null && pct > 0 &&
+      (!last || last.value !== pct || now - (isNum(last.ts) || 0) > 30 * 1000)) {
+    state[key] = { value: pct, ts: now };
     try {
       const entries = Object.entries(state)
         .filter(([, v]) => v && isNum(v.ts) !== null && now - v.ts < 60 * 60 * 1000)
         .sort((a, b) => b[1].ts - a[1].ts)
-        .slice(0, 10);
+        .slice(0, 20);
       fs.mkdirSync(CONFIG_DIR, { recursive: true });
-      fs.writeFileSync(CACHE_DISPLAY_FILE, JSON.stringify(Object.fromEntries(entries)));
+      fs.writeFileSync(DISPLAY_STATE_FILE, JSON.stringify(Object.fromEntries(entries)));
     } catch (e) { /* ignore */ }
   }
-  return ratio;
+  return pct;
+}
+
+function cachePct(ratio) {
+  return Math.round(ratio <= 1 ? ratio * 100 : ratio);  // 0-1 小数或已是百分比
 }
 
 function segCache(data) {
@@ -777,9 +782,9 @@ function segCache(data) {
   if (pc.warm !== true) return paintColor(CACHE, 'cache:cold');
   const parts = [];
   const rawRatio = isNum(pc.hit_ratio);
-  const ratio = smoothCacheRatio(data, rawRatio);
-  if (ratio !== null) {
-    parts.push(paintColor(CACHE, 'cache ' + cachePct(ratio) + '%'));
+  const pct = smoothPercent('cache', data, rawRatio === null ? null : cachePct(rawRatio));
+  if (pct !== null) {
+    parts.push(paintColor(CACHE, 'cache ' + Math.round(pct) + '%'));
   } else {
     parts.push(paintColor(CACHE, 'cache'));
   }

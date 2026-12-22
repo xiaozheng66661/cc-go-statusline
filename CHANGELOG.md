@@ -6,7 +6,7 @@
 
 ### 修复
 - **Go 额度不显示**：`getToken()` 兼容常见 token 变量名——`OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_API_KEY`，环境变量与 `~/.claude/settings.json` 的 `env` 都认（此前只认 `ANTHROPIC_AUTH_TOKEN`，用 `ANTHROPIC_API_KEY` 接入时额度段消失）
-- **缓存百分比闪跳 0%**：同一会话上次有效命中率 2 分钟内遇到 0/空/极低瞬态值沿用上次值，避免 99% → 0% → 98%；同时修正 `hit_ratio: 0` 被误判为 null 的问题
+- **上下文/缓存百分比闪跳 0%**：同一会话上次有效值 2 分钟内遇到 0/空/极低瞬态值沿用上次值，避免 99% → 0% → 98%；同时修正 `hit_ratio: 0` 被误判为 null 的问题
 
 ### 新增
 - **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序（默认勾选），自由搭配色 `palette.cache`（默认沿用时间色）
