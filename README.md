@@ -82,7 +82,7 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 | `effort` | 思考强度（low/medium/high/xhigh/max） |
 | `time` | 当前时间 HH:MM |
 | `context` | 上下文占用百分比，前带状态圆点 `●`：<50% 绿、50–79% 橙、≥80% 红 |
-| `cache` | 提示缓存状态（读 stdin 的 `prompt_cache`）：`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM，如 `cache 92% · 15:10`），否则 `cache:cold`；默认勾选（老配置在配置器里也默认勾上） |
+| `cache` | 提示缓存状态（读 stdin 的 `prompt_cache`）：`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM，如 `cache 92% · 15:10`），否则 `cache:cold`；刷新瞬间短暂报 0/空时沿用同会话上次有效值防闪跳；默认勾选（老配置在配置器里也默认勾上） |
 | `quota` | OpenCode Go 额度（5h / 7d / 30d） |
 | `branch` | git 当前分支（含 ↑↓ 和 `*`） |
 

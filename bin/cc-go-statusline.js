@@ -36,6 +36,7 @@ const CONFIG_DIR  = path.join(os.homedir(), '.config', 'cc-go-statusline');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
 const CACHE_FILE  = path.join(CONFIG_DIR, 'usage-cache.json');
 const LOCK_FILE   = path.join(CONFIG_DIR, 'usage-cache.lock');
+const CACHE_DISPLAY_FILE = path.join(CONFIG_DIR, 'cache-display.json');   // 缓存命中率防闪烁状态
 const PREV_FILE   = path.join(CONFIG_DIR, 'prev-statusline.json');   // 覆盖前的原 statusLine，uninstall 时还原
 const GO_USAGE_URL = 'https://opencode.ai/inference/go/v1/usage';
 const CACHE_TTL  = 60 * 1000;
@@ -740,15 +741,45 @@ function fmtExpires(v) {
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
+// 状态栏刷新瞬间 prompt_cache 可能短暂报 0/%（随后恢复），沿用同一会话上次有效值避免 99→0→98 闪跳
+const CACHE_RATIO_HOLD_MS = 2 * 60 * 1000;
+function cachePct(ratio) {
+  return Math.round(ratio <= 1 ? ratio * 100 : ratio);  // 0-1 小数或已是百分比
+}
+function smoothCacheRatio(data, ratio) {
+  const now = Date.now();
+  const key = isStr(get(data, 'session_id')) || '_';
+  let state = {};
+  try { state = JSON.parse(fs.readFileSync(CACHE_DISPLAY_FILE, 'utf8')) || {}; } catch (e) { /* ignore */ }
+  const last = state[key];
+  const fresh = last && isNum(last.ratio) !== null && last.ratio > 0 &&
+    isNum(last.ts) !== null && now - last.ts < CACHE_RATIO_HOLD_MS;
+  const incomingPct = ratio === null ? null : cachePct(ratio);
+  if ((ratio === null || incomingPct <= 0) && fresh) return last.ratio;
+  if (ratio !== null && incomingPct > 0 &&
+      (!last || last.ratio !== ratio || now - (isNum(last.ts) || 0) > 30 * 1000)) {
+    state[key] = { ratio, ts: now };
+    try {
+      const entries = Object.entries(state)
+        .filter(([, v]) => v && isNum(v.ts) !== null && now - v.ts < 60 * 60 * 1000)
+        .sort((a, b) => b[1].ts - a[1].ts)
+        .slice(0, 10);
+      fs.mkdirSync(CONFIG_DIR, { recursive: true });
+      fs.writeFileSync(CACHE_DISPLAY_FILE, JSON.stringify(Object.fromEntries(entries)));
+    } catch (e) { /* ignore */ }
+  }
+  return ratio;
+}
+
 function segCache(data) {
   const pc = get(data, 'prompt_cache');
   if (!pc || pc.caching_observed !== true) return null;
   if (pc.warm !== true) return paintColor(CACHE, 'cache:cold');
   const parts = [];
-  const ratio = isNum(pc.hit_ratio) ? pc.hit_ratio : null;
+  const rawRatio = isNum(pc.hit_ratio);
+  const ratio = smoothCacheRatio(data, rawRatio);
   if (ratio !== null) {
-    const pct = Math.round(ratio <= 1 ? ratio * 100 : ratio);  // 0-1 小数或已是百分比
-    parts.push(paintColor(CACHE, 'cache ' + pct + '%'));
+    parts.push(paintColor(CACHE, 'cache ' + cachePct(ratio) + '%'));
   } else {
     parts.push(paintColor(CACHE, 'cache'));
   }
