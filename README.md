@@ -52,7 +52,7 @@ cc-go-statusline config
 不想开浏览器，也可以命令行直接写配置（合并写入，不覆盖 `token`/`theme` 等已有字段）：
 
 ```bash
-cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"style":"gradient","gradient":"rainbow"}'
+cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"style":"gradient","gradient":"tokyo"}'
 ```
 
 也可以直接打开 `docs/configurator.html`，用页面下方「复制到终端执行」拿到 `set` 命令。
@@ -112,10 +112,10 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 **渐变 `gradient`**
 
 ```json
-{ "style": "gradient", "gradient": "rainbow" }
+{ "style": "gradient", "gradient": "tokyo" }
 ```
 
-预设名：`tokyo`（东京夜）、`catppuccin`（粉彩）、`dracula`（德古拉）、`rosepine`（玫瑰松）、`gruvbox`（暖焰）、`rainbow`（彩虹）、`violet`（紫蓝）、`sunset`（黄昏）、`aurora`（极光）；自定义起止色：
+预设名：`tokyo`（东京夜）、`catppuccin`（粉彩）、`rosepine`（玫瑰松）、`gruvbox`（暖焰）、`aurora`（极光）；旧名 `rainbow` / `violet` / `sunset` / `dracula` 仍可手动配置兼容，配置器不再显示。自定义起止色：
 
 ```json
 { "style": "gradient", "gradient": ["#ff3b30", "#5856d6"] }

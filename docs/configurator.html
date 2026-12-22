@@ -205,15 +205,11 @@
     width:24px; height:8px; border-radius:4px; display:inline-block; flex-shrink:0;
     box-shadow:inset 0 0 0 1px rgba(255,255,255,0.16);
   }
-  .grad-dot[data-grad-swatch="rainbow"] { background:linear-gradient(90deg,#ff3b30,#ff9500,#ffcc00,#34c759,#00c7be,#5856d6); }
-  .grad-dot[data-grad-swatch="violet"] { background:linear-gradient(90deg,#7c3aed,#3b82f6); }
-  .grad-dot[data-grad-swatch="sunset"] { background:linear-gradient(90deg,#f97316,#ec4899,#8b5cf6); }
-  .grad-dot[data-grad-swatch="aurora"] { background:linear-gradient(90deg,#10b981,#06b6d4,#8b5cf6); }
   .grad-dot[data-grad-swatch="tokyo"] { background:linear-gradient(90deg,#7dcfff,#7aa2f7,#bb9af7); }
   .grad-dot[data-grad-swatch="catppuccin"] { background:linear-gradient(90deg,#89dceb,#89b4fa,#cba6f7,#f5c2e7); }
-  .grad-dot[data-grad-swatch="dracula"] { background:linear-gradient(90deg,#8be9fd,#bd93f9,#ff79c6); }
   .grad-dot[data-grad-swatch="rosepine"] { background:linear-gradient(90deg,#ebbcba,#c4a7e7,#9ccfd8); }
   .grad-dot[data-grad-swatch="gruvbox"] { background:linear-gradient(90deg,#fabd2f,#fe8019,#fb4934); }
+  .grad-dot[data-grad-swatch="aurora"] { background:linear-gradient(90deg,#10b981,#06b6d4,#8b5cf6); }
   .gradient-cfg { margin-top:12px; }
   .pills.small .pill { padding:3px 10px; font-size:11px; }
   .grad-custom { display:flex; gap:12px; margin-top:10px; align-items:center; }
@@ -420,14 +416,10 @@
             </div>
             <div class="gradient-cfg" id="gradientCfg" style="display:none">
               <div class="pills small" id="gradPills">
-                <span class="pill" data-grad="tokyo"><span class="grad-dot" data-grad-swatch="tokyo"></span>东京夜</span>
+                <span class="pill active" data-grad="tokyo"><span class="grad-dot" data-grad-swatch="tokyo"></span>东京夜</span>
                 <span class="pill" data-grad="catppuccin"><span class="grad-dot" data-grad-swatch="catppuccin"></span>粉彩</span>
-                <span class="pill" data-grad="dracula"><span class="grad-dot" data-grad-swatch="dracula"></span>德古拉</span>
                 <span class="pill" data-grad="rosepine"><span class="grad-dot" data-grad-swatch="rosepine"></span>玫瑰松</span>
                 <span class="pill" data-grad="gruvbox"><span class="grad-dot" data-grad-swatch="gruvbox"></span>暖焰</span>
-                <span class="pill active" data-grad="rainbow"><span class="grad-dot" data-grad-swatch="rainbow"></span>彩虹</span>
-                <span class="pill" data-grad="violet"><span class="grad-dot" data-grad-swatch="violet"></span>紫蓝</span>
-                <span class="pill" data-grad="sunset"><span class="grad-dot" data-grad-swatch="sunset"></span>黄昏</span>
                 <span class="pill" data-grad="aurora"><span class="grad-dot" data-grad-swatch="aurora"></span>极光</span>
                 <span class="pill" data-grad="custom"><span class="grad-dot" id="gradCustomDot" style="background:linear-gradient(90deg,#ff3b30,#5856d6)"></span>自定义</span>
               </div>
@@ -539,7 +531,7 @@ const state = {
   dirMode: 'root',
   style: 'default',
   solidColor: '#5fd7ff',
-  gradPreset: 'rainbow',
+  gradPreset: 'tokyo',
   gradStart: '#ff3b30',
   gradEnd: '#5856d6',
   palette: { dark: {}, light: {} },
@@ -808,19 +800,15 @@ function renderField(name, theme) {
 }
 // 整行渐变预设（与脚本一致）
 const GRAD_PRESETS = {
-  rainbow: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#5856d6'],
-  violet:  ['#7c3aed', '#3b82f6'],
-  sunset:  ['#f97316', '#ec4899', '#8b5cf6'],
-  aurora:  ['#10b981', '#06b6d4', '#8b5cf6'],
   tokyo:      ['#7dcfff', '#7aa2f7', '#bb9af7'],
   catppuccin: ['#89dceb', '#89b4fa', '#cba6f7', '#f5c2e7'],
-  dracula:    ['#8be9fd', '#bd93f9', '#ff79c6'],
   rosepine:   ['#ebbcba', '#c4a7e7', '#9ccfd8'],
   gruvbox:    ['#fabd2f', '#fe8019', '#fb4934'],
+  aurora:     ['#10b981', '#06b6d4', '#8b5cf6'],
 };
 function currentGradientStops() {
   if (state.gradPreset === 'custom') return [state.gradStart, state.gradEnd];
-  return GRAD_PRESETS[state.gradPreset] || GRAD_PRESETS.violet;
+  return GRAD_PRESETS[state.gradPreset] || GRAD_PRESETS.tokyo;
 }
 function fieldPlainText(name) {
   switch (name) {

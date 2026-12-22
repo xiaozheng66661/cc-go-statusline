@@ -9,7 +9,7 @@
 - **上下文/缓存百分比闪跳 0%**：同一会话上次有效值 2 分钟内遇到 0/空/极低瞬态值沿用上次值，避免 99% → 0% → 98%；同时修正 `hit_ratio: 0` 被误判为 null 的问题
 
 ### 新增
-- **渐变预设扩充**：新增 `tokyo`（东京夜）/ `catppuccin`（粉彩）/ `dracula`（德古拉）/ `rosepine`（玫瑰松）/ `gruvbox`（暖焰）五套流行主题渐变，保留原 `rainbow/violet/sunset/aurora`
+- **渐变预设更新**：改为 `tokyo`（东京夜）/ `catppuccin`（粉彩）/ `rosepine`（玫瑰松）/ `gruvbox`（暖焰）/ `aurora`（极光）五套；旧 `rainbow/violet/sunset/dracula` 后端仍兼容但配置器不再显示
 - **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序（默认勾选），自由搭配色 `palette.cache`（默认沿用时间色）
 - **目录段精简**：子目录 ≤2 层完整显示，>2 层只留最后两层（`~/a/b/c/d/e/f` → `~/e/f`）；目录名不再按长度截断/加省略号，完整显示
 - **配置器字段与顺序合并**：单一纵向列表（中文名 + 示例值 + 显隐开关 + 拖动/↑↓ 排序），隐藏字段留在原位灰显，换行点作为列表行

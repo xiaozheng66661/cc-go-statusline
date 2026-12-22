@@ -514,7 +514,7 @@ function getGradientStops() {
   } else if (typeof g === 'string' && GRADIENT_PRESETS[g.toLowerCase()]) {
     return GRADIENT_PRESETS[g.toLowerCase()];
   }
-  return GRADIENT_PRESETS.violet;  // 默认紫→蓝
+  return GRADIENT_PRESETS.tokyo;  // 默认东京夜
 }
 
 function detectTheme() {
@@ -932,7 +932,7 @@ function printHelp() {
 配色（config.style）：
   default（预设默认：跟 Claude Code 主题灰）· solid（纯色，配 color）
   gradient（整行渐变）· custom（自由搭配，配 palette）
-  gradient 预设：rainbow / violet / sunset / aurora，或 ["#起", "#止"]
+  gradient 预设：tokyo / catppuccin / rosepine / gruvbox / aurora，或 ["#起", "#止"]
 
 token 优先级（从高到低）：
   1. 环境变量 OPENCODE_GO_API_KEY / OPENCODE_API_KEY / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY
