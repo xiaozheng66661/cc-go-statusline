@@ -711,8 +711,10 @@ function segDir(data) {
 }
 
 function segModel(data) {
-  const model = isStr(get(get(data, 'model'), 'display_name')) ||
-                isStr(get(get(data, 'model'), 'id'));
+  const raw = isStr(get(get(data, 'model'), 'display_name')) ||
+              isStr(get(get(data, 'model'), 'id'));
+  // 去掉 Claude Code 追加的上下文变体后缀（如 deepseek-v4.1-flash[1m] → deepseek-v4.1-flash）
+  const model = raw ? raw.replace(/(\[[^\]]*\])+$/, '').trim() : null;
   return model ? paintColor(MODEL, model) : null;
 }
 

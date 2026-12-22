@@ -78,7 +78,7 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 | 字段 | 说明 |
 | --- | --- |
 | `dir` | 目录：项目根显示项目名；子目录显示 `~/相对路径`（≤2 层完整，>2 层只留最后两层，`~/a/b/c/d/e/f` → `~/e/f`）；项目外显示目录名。名字完整显示，不截断 |
-| `model` | 模型名 |
+| `model` | 模型名（自动去掉 Claude Code 追加的尾部 `[...]` 变体后缀，如 `[1m]`） |
 | `effort` | 思考强度（low/medium/high/xhigh/max） |
 | `time` | 当前时间 HH:MM |
 | `context` | 上下文占用百分比，前带状态圆点 `●`：<50% 绿、50–79% 橙、≥80% 红；刷新瞬态报 0/缺失时沿用同会话上次有效值防闪跳 |

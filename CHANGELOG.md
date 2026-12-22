@@ -5,6 +5,7 @@
 ## [未发布]
 
 ### 修复
+- **模型名去掉 `[1m]` 后缀**：Claude Code 在 `display_name` / `id` 末尾追加的 `[...]` 上下文变体标记不再显示
 - **Go 额度不显示**：`getToken()` 兼容常见 token 变量名——`OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_API_KEY`，环境变量与 `~/.claude/settings.json` 的 `env` 都认（此前只认 `ANTHROPIC_AUTH_TOKEN`，用 `ANTHROPIC_API_KEY` 接入时额度段消失）
 - **上下文/缓存百分比闪跳 0%**：同一会话上次有效值 2 分钟内遇到 0/空/极低瞬态值沿用上次值，避免 99% → 0% → 98%；同时修正 `hit_ratio: 0` 被误判为 null 的问题
 
