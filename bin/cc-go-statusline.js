@@ -132,7 +132,7 @@ function install() {
   const r = ensureStatusLine();
   if (r.changed) {
     console.log('✓ 已接入 ~/.claude/settings.json 的 statusLine' + (r.old ? '（原指向：' + r.old + '）' : ''));
-    console.log('  运行 cc-go-statusline config 配置；重启 Claude Code 生效');
+    console.log('  运行 cc-go-statusline config 配置；新开/重启 Claude Code 生效');
   } else if (r.ok) {
     console.log('· ~/.claude/settings.json 的 statusLine 已指向 cc-go-statusline');
   } else if (r.warning) {
@@ -162,7 +162,7 @@ function applyConfig(input) {
     const r = ensureStatusLine();
     if (r.changed) {
       console.log('✓ statusLine 已接入 ~/.claude/settings.json' + (r.old ? '（原指向：' + r.old + '）' : ''));
-      console.log('  重启 Claude Code 生效');
+      console.log(r.old ? '  无需重启，最多 10 秒自动刷新' : '  新开/重启 Claude Code 生效');
     } else if (r.warning) {
       console.error('⚠ ' + r.warning);
     }

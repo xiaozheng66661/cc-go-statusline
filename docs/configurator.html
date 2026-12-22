@@ -883,7 +883,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       });
       const data = await res.json();
       if (data.ok) {
-        btn.textContent = data.warning ? '⚠ 已写入配置，状态栏接入失败' : '✓ 已写入并接入，重启生效';
+        btn.textContent = data.warning ? '⚠ 已写入配置，状态栏接入失败' : '✓ 已生效，无需重启';
         if (!data.warning) btn.classList.add('ok');
         if (data.warning) console.warn(data.warning);
         setTimeout(() => { btn.textContent = '一键生效'; btn.classList.remove('ok'); btn.disabled = false; }, 2500);

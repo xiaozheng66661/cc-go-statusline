@@ -47,7 +47,7 @@ cc-go-statusline config
 2. 选择配色风格（预设默认 / 纯色 / 渐变 / 自由搭配）
 3. 点「**一键生效**」——写入 `~/.config/cc-go-statusline/config.json`，并同步确保 `statusLine` 已接入
 
-有 `refreshInterval: 10` 时最多 10 秒自动刷新；没有就重启 Claude Code。
+有 `refreshInterval: 10` 时最多 10 秒自动刷新（无需重启）；没有就重启 Claude Code。
 
 不想开浏览器，也可以命令行直接写配置（合并写入，不覆盖 `token`/`theme` 等已有字段）：
 
