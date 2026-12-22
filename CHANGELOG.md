@@ -2,44 +2,33 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/) 规范，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
-
-### 修复
-- **模型名去掉 `[1m]` 后缀**：Claude Code 在 `display_name` / `id` 末尾追加的 `[...]` 上下文变体标记不再显示
-- **Go 额度不显示**：`getToken()` 兼容常见 token 变量名——`OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_API_KEY`，环境变量与 `~/.claude/settings.json` 的 `env` 都认（此前只认 `ANTHROPIC_AUTH_TOKEN`，用 `ANTHROPIC_API_KEY` 接入时额度段消失）
-- **上下文/缓存百分比闪跳 0%**：同一会话上次有效值 2 分钟内遇到 0/空/极低瞬态值沿用上次值，避免 99% → 0% → 98%；同时修正 `hit_ratio: 0` 被误判为 null 的问题
-
-### 新增
-- **渐变预设更新**：改为 `tokyo`（东京夜）/ `catppuccin`（粉彩）/ `rosepine`（玫瑰松）/ `gruvbox`（暖焰）/ `aurora`（极光）五套；旧 `rainbow/violet/sunset/dracula` 后端仍兼容但配置器不再显示
-- **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序（默认勾选），自由搭配色 `palette.cache`（默认沿用时间色）
-- **目录段精简**：子目录 ≤2 层完整显示，>2 层只留最后两层（`~/a/b/c/d/e/f` → `~/e/f`）；目录名不再按长度截断/加省略号，完整显示
-- **配置器字段与顺序合并**：单一纵向列表（中文名 + 示例值 + 显隐开关 + 拖动/↑↓ 排序），隐藏字段留在原位灰显，换行点作为列表行
-
-### 变更
-- 配置器精简：移除顶部 logo 胶囊与底部提示，输出预览区默认折叠；删除过期 `docs/preview.html`
-- 配色风格区：风格胶囊与渐变方案加色样预览；自由搭配改为「亮暗共用」开关 + 条件显示的「编辑暗色/亮色」切换；未覆盖字段的默认按钮弱化为无边框
-- 配置器顶部改为「字段与顺序 / 配色风格」两个 Tab，切换不改变两栏高度；展开配色配置时只在右栏内自动滚动到完整可见
-- 本地一键生效模式隐藏「配置预览与手动命令」输出区（静态打开页面时仍保留展开作兜底）
-- 精简配置器小字提示：去掉头部副标题、各风格说明行、亮暗共用说明与「点默认重置」提示；必要说明改为胶囊 tooltip，自定义渐变起止色改为箭头连接
-
-## [0.3.0] - 2026-12-21
+## [0.3.0] - 2026-12-22
 
 ### 新增
 - **安装自动接入**：`npm install -g` 时 `postinstall` 自动写入 `~/.claude/settings.json` 的 `statusLine`（node + 脚本绝对路径，默认带 `refreshInterval: 10`）；`set` 与配置器「一键生效」同步接入
 - **卸载还原**：覆盖前备份原 `statusLine`，`uninstall` 时还原（原本没有则删除）并清理配置目录
 - **四种配色风格**：`default` 预设默认、`solid` 纯色、`gradient` 渐变、`custom` 自由搭配（`palette` 支持 `dark`/`light` 分主题与 `time` 独立配色；旧 `colorful`/`mono` 与扁平 `palette` 兼容）
 - **上下文状态圆点**：百分比前加 `●`，<50% 绿、50–79% 橙、≥80% 红（暗/亮主题各一套色）
+- **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序（默认勾选），自由搭配色 `palette.cache`（默认沿用时间色）
+- **渐变预设**：`tokyo`（东京夜）/ `catppuccin`（粉彩）/ `rosepine`（玫瑰松）/ `gruvbox`（暖焰）/ `aurora`（极光）；旧 `rainbow/violet/sunset/dracula` 后端仍兼容但配置器不再显示
+- **目录段规则**：子目录 ≤2 层完整显示，>2 层只留最后两层（`~/a/b/c/d/e/f` → `~/e/f`）；目录名不再按长度截断/加省略号，完整显示
 - **配置器调色器**：离线打包 Pickr（`docs/vendor`），支持色板/色相条/HEX 输入/预设色块/实时预览
-- **配置器布局**：右栏按内容高度定高，左栏两终端等分并底部对齐，「一键生效」吸底，自由搭配状态色默认折叠
+- **配置器字段与顺序合并**：单一纵向列表（中文名 + 示例值 + 显隐开关 + 拖动/↑↓ 排序），隐藏字段留在原位灰显，换行点作为列表行
+- **配置器布局**：顶部「字段与顺序 / 配色风格」两个 Tab，切换不改变两栏高度；右栏按内容高度定高，左栏两终端等分并底部对齐，「一键生效」吸底，自由搭配状态色默认折叠
 
 ### 修复
 - WSL/首次安装后配置已写入但状态栏不生效（未接入 `settings.json` 的 `statusLine`）
 - 默认灰 SGR dim 与 Claude Code 主题色叠加导致终端显示过暗；改为继承主题色 + 输入框边线色
+- **模型名去掉 `[1m]` 后缀**：Claude Code 在 `display_name` / `id` 末尾追加的 `[...]` 上下文变体标记不再显示
+- **Go 额度不显示**：`getToken()` 兼容常见 token 变量名——`OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_API_KEY`，环境变量与 `~/.claude/settings.json` 的 `env` 都认
+- **上下文/缓存百分比闪跳 0%**：同一会话上次有效值 2 分钟内遇到 0/空/极低瞬态值沿用上次值，避免 99% → 0% → 98%；同时修正 `hit_ratio: 0` 被误判为 null 的问题
 - `openBrowser` 跨平台处理（非 Windows 不经 shell，命令缺失时提示 URL）
 - 配置器打开时回填现有配置（新增 `/config` 路由）
 
 ### 变更
 - 配置器不再提供 `mono` / `colorful` 风格（后端兼容旧配置）
+- 配置器精简：移除顶部 logo 胶囊、底部提示与说明小字（必要信息改 tooltip）；输出预览/手动命令在本地一键生效模式下隐藏（静态打开仍保留展开兜底）；删除过期 `docs/preview.html`
+- 配色风格区：风格胶囊与渐变方案加色样预览；自由搭配改为「亮暗共用」开关 + 条件显示的「编辑暗色/亮色」切换；未覆盖字段的默认按钮弱化为无边框
 - README 按当前流程重写
 
 ## [0.2.0] - 2026-12-13
