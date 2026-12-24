@@ -689,25 +689,43 @@ function getCwd(data) {
   return isStr(get(get(data, 'workspace'), 'current_dir')) || isStr(get(data, 'cwd'));
 }
 
-// 目录：项目根显示项目名，子目录显示 ~/相对路径（~ = project_dir）
+// 路径归一化（Windows 反斜杠 → /，去尾部斜杠，保留盘符根 D:/）
+function normPath(p) {
+  let q = String(p || '').replace(/\\/g, '/');
+  if (q.length > 1) q = q.replace(/\/+$/, '');
+  if (/^[A-Za-z]:$/.test(q)) q += '/';
+  return q;
+}
+// p 在 root 下返回相对路径（等于 root 返回 ''），否则 null；盘符路径忽略大小写
+function pathUnder(root, p) {
+  const r = normPath(root), q = normPath(p);
+  if (!r) return null;
+  const ci = /^[A-Za-z]:/.test(r) || /^[A-Za-z]:/.test(q);
+  const rr = ci ? r.toLowerCase() : r, qq = ci ? q.toLowerCase() : q;
+  if (qq === rr) return '';
+  const sep = rr.endsWith('/') ? '' : '/';
+  if (qq.startsWith(rr + sep)) return q.slice(r.length + (sep ? 1 : 0));
+  return null;
+}
+
+// 目录段：工作区根显示工作区目录名；工作区子目录显示 ~/相对路径（~ = 工作区根，随 current_dir 变化）；
+// 工作区外回退当前目录名；完整显示不截断
 function segDir(data) {
   const cwd = getCwd(data);
   if (!cwd) return null;
+  const q = normPath(cwd);
   const proj = isStr(get(get(data, 'workspace'), 'project_dir'));
-  const norm = (p) => p.replace(/\\/g, '/').replace(/\/+$/, '');
-  const base = (p) => norm(p).split('/').pop() || p;
-
-  if (proj && norm(cwd) === norm(proj)) {
-    return paintColor(DIR, base(proj));                           // 项目根 → 项目名
+  if (proj) {
+    const rel = pathUnder(proj, q);
+    if (rel !== null) {
+      if (rel === '') {
+        const pj = normPath(proj);
+        return paintColor(DIR, pj.split('/').filter(Boolean).pop() || pj);
+      }
+      return paintColor(DIR, '~/' + rel);
+    }
   }
-  if (proj && norm(cwd).startsWith(norm(proj) + '/')) {
-    const rel = norm(cwd).slice(norm(proj).length + 1);
-    // 子目录按层数：≤2 层完整显示（~/src/pages）；>2 层只留最后两层（~/a/b/c/d/e/f → ~/e/f）
-    const segs = rel.split('/').filter(Boolean);
-    const shown = segs.length <= 2 ? rel : segs.slice(-2).join('/');
-    return paintColor(DIR, '~/' + shown);
-  }
-  return paintColor(DIR, base(cwd));                              // 项目外 → basename
+  return paintColor(DIR, q.split('/').filter(Boolean).pop() || q);
 }
 
 function segModel(data) {
@@ -820,25 +838,75 @@ function segQuota() {
   return parts.length ? parts.join(DOT) : null;
 }
 
+// 跨系统 worktree 兜底：Windows 版 git 写的 .git 文件里是 D:/... 绝对路径，
+// WSL 里 git 直接读会报 not a git repository；转成 /mnt/d/... 后用 --git-dir/--work-tree 读取
+function resolveWindowsWorktreeGitDir(cwd) {
+  let dir = normPath(cwd);
+  while (dir && dir !== '/') {
+    const dotGit = (dir === '/' ? '' : dir) + '/.git';
+    try {
+      const st = fs.statSync(dotGit);
+      if (st.isFile()) {
+        const m = /^gitdir:\s*(.+)$/mi.exec(fs.readFileSync(dotGit, 'utf8'));
+        if (m) {
+          let gd = m[1].trim().replace(/\\/g, '/');
+          const wm = /^([A-Za-z]):\/(.*)$/.exec(gd);
+          if (wm && process.platform !== 'win32') gd = '/mnt/' + wm[1].toLowerCase() + '/' + wm[2];
+          else if (!path.posix.isAbsolute(gd)) gd = path.posix.resolve(dir, gd);
+          if (fs.existsSync(gd)) return { gitDir: gd, workTree: dir };
+        }
+        return null;
+      }
+      if (st.isDirectory()) return null;     // 普通仓库 .git 目录，交给 git 原生处理
+    } catch (e) { /* 继续向上找 */ }
+    const i = dir.lastIndexOf('/');
+    if (i <= 0) break;
+    dir = dir.slice(0, i);
+  }
+  return null;
+}
+
 function segBranch(data) {
   const cwd = getCwd(data);
   if (!cwd) return null;
   try {
-    const r = spawnSync('git', ['-C', cwd, 'status', '-sb'], {
-      encoding: 'utf8', timeout: 1500, windowsHide: true,
+    let gitArgs = ['-C', cwd];
+    // 分支用 rev-parse 快取（大仓库 / WSL 跨盘也只需几十毫秒），不受 git status 慢索引拖累
+    let rb = spawnSync('git', [...gitArgs, 'rev-parse', '--abbrev-ref', 'HEAD'], {
+      encoding: 'utf8', timeout: 800, windowsHide: true,
     });
-    if (r.status !== 0 || !r.stdout) return null;
-    const lines = r.stdout.split('\n').map(l => l.trim()).filter(l => l);
-    if (!lines.length) return null;
-    const head = lines[0].replace(/^##\s+/, '');          // master...origin/master [ahead 2, behind 1]
-    const branch = head.split('...')[0].split(' ')[0];
+    if (rb.status !== 0 || !rb.stdout) {
+      const wt = resolveWindowsWorktreeGitDir(cwd);
+      if (wt) {
+        gitArgs = ['--git-dir=' + wt.gitDir, '--work-tree=' + wt.workTree];
+        rb = spawnSync('git', [...gitArgs, 'rev-parse', '--abbrev-ref', 'HEAD'], {
+          encoding: 'utf8', timeout: 800, windowsHide: true,
+        });
+      }
+    }
+    if (rb.status !== 0 || !rb.stdout) return null;
+    const branch = rb.stdout.trim();
     if (!branch || branch === 'HEAD') return null;
+    // WSL /mnt 跨盘 git status 要 1~2s+，跳过状态装饰，只显示分支
+    if (process.platform === 'linux' && /^\/mnt\/[a-z]\//i.test(cwd)) {
+      return paintColor(BRANCH, branch);
+    }
     let out = branch;
-    const ahead = /\bahead (\d+)/.exec(head);
-    const behind = /\bbehind (\d+)/.exec(head);
-    if (ahead) out += '↑' + ahead[1];
-    if (behind) out += '↓' + behind[1];
-    if (lines.length > 1) out += '*';                     // 未提交改动
+    // 其余原生磁盘尝试补 ↑↓/*（status 失败/超时则只保留分支）
+    try {
+      const r = spawnSync('git', [...gitArgs, 'status', '-sb'], {
+        encoding: 'utf8', timeout: 1500, windowsHide: true,
+      });
+      if (r.status === 0 && r.stdout) {
+        const lines = r.stdout.split('\n').map(l => l.trim()).filter(l => l);
+        const head = lines.length ? lines[0].replace(/^##\s+/, '') : '';
+        const ahead = /\bahead (\d+)/.exec(head);
+        const behind = /\bbehind (\d+)/.exec(head);
+        if (ahead) out += '↑' + ahead[1];
+        if (behind) out += '↓' + behind[1];
+        if (lines.length > 1) out += '*';                     // 未提交改动
+      }
+    } catch (e) { /* ignore */ }
     return paintColor(BRANCH, out);
   } catch (e) { return null; }
 }

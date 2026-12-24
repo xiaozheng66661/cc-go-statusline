@@ -533,7 +533,6 @@ const state = {
   order: FIELDS.map(f => f.id),
   enabled: Object.fromEntries(FIELDS.map(f => [f.id, true])),
   effort: 'low',
-  dirMode: 'root',
   style: 'default',
   solidColor: '#5fd7ff',
   gradPreset: 'tokyo',
@@ -551,13 +550,9 @@ const $ = (id) => document.getElementById(id);
 const fieldListEl = $('fieldList');
 const EFFORT_CYCLE = ['low','medium','high','xhigh','max'];
 
-function cycleSample(id) {
-  if (id === 'effort') {
-    const cur = EFFORT_CYCLE.indexOf(state.effort);
-    state.effort = EFFORT_CYCLE[(cur + 1) % EFFORT_CYCLE.length];
-  } else if (id === 'dir') {
-    state.dirMode = state.dirMode === 'root' ? 'sub' : 'root';
-  }
+function cycleSample() {
+  const cur = EFFORT_CYCLE.indexOf(state.effort);
+  state.effort = EFFORT_CYCLE[(cur + 1) % EFFORT_CYCLE.length];
 }
 
 // 拖拽排序（按 state.order 索引重排）
@@ -647,11 +642,11 @@ function makeFieldRow(id, idx, total) {
   const sample = document.createElement('span');
   sample.className = 'field-sample'; sample.textContent = fieldPlainText(id);
   info.append(name, sample);
-  if (id === 'effort' || id === 'dir') {
+  if (id === 'effort') {
     const cyc = document.createElement('button');
     cyc.type = 'button'; cyc.className = 'sample-cycle'; cyc.textContent = '切换';
-    cyc.title = id === 'effort' ? '切换示例强度' : '切换项目根/子目录示例';
-    cyc.addEventListener('click', (e) => { e.stopPropagation(); cycleSample(id); renderAll(); });
+    cyc.title = '切换示例强度';
+    cyc.addEventListener('click', (e) => { e.stopPropagation(); cycleSample(); renderAll(); });
     info.appendChild(cyc);
   }
   const actions = makeActionButtons(idx, total, null);
@@ -782,7 +777,7 @@ function renderField(name, theme) {
   const levelColor = (pct) => pct < 50 ? P.ctxLow : (pct < 80 ? P.ctxMid : P.ctxHigh);
   switch (name) {
     case 'dir':
-      return span(P.dir, state.dirMode === 'sub' ? '~/src/pages' : 'project');
+      return span(P.dir, 'project');
     case 'model': return span(P.model, 'deepseek-v4.1-flash');
     case 'effort': return span(P.effort[state.effort], state.effort);
     case 'context': {
@@ -817,7 +812,7 @@ function currentGradientStops() {
 }
 function fieldPlainText(name) {
   switch (name) {
-    case 'dir': return state.dirMode === 'sub' ? '~/src/pages' : 'project';
+    case 'dir': return 'project';
     case 'model': return 'deepseek-v4.1-flash';
     case 'effort': return state.effort;
     case 'context': return '● 37%';

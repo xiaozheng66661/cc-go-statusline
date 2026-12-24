@@ -131,13 +131,43 @@ function testStylesAndSegments() {
       workspace: { current_dir: '/x/p/a/b/c/d/e', project_dir: '/x/p' },
       model: { display_name: 'deepseek-v4.1-flash[1m]' },
     })));
-    assert(out.includes('~/d/e'), 'deep subdir keeps last two layers');
+    assert(out.includes('~/a/b/c/d/e'), 'workspace-relative subdir path');
     assert(out.includes('deepseek-v4.1-flash') && !out.includes('[1m]'), 'model suffix stripped');
 
     out = stripAnsi(run(home, [], JSON.stringify({
       workspace: { current_dir: '/x/very-long-project-name-for-demo', project_dir: '/x/very-long-project-name-for-demo' },
     })));
     assert(out.includes('very-long-project-name-for-demo'), 'long project name not truncated');
+
+    // 路径规则：工作区根显示目录名，子目录 ~/相对工作区，工作区外回退目录名
+    const dirOf = (cwd, proj) => stripAnsi(run(home, [], JSON.stringify({
+      workspace: { current_dir: cwd, project_dir: proj },
+    })));
+    assert(dirOf('/mnt/d/AAAAA/code/company/featxxx', '/mnt/d/AAAAA/code/company/featxxx')
+      .includes('featxxx'), 'workspace root shows dir name');
+    assert(dirOf('/mnt/d/AAAAA/code/company/featxxx/android', '/mnt/d/AAAAA/code/company/featxxx')
+      .includes('~/android'), 'workspace subdir ~/relative');
+    assert(dirOf('/mnt/d/AAAAA/code/company/featxxx/android/app/src', '/mnt/d/AAAAA/code/company/featxxx')
+      .includes('~/android/app/src'), 'deep workspace subdir full relative');
+    assert(dirOf('/mnt/c/Users/cai/proj/src', '/mnt/c/Users/cai/proj')
+      .includes('~/src'), 'windows path workspace-relative');
+    assert(dirOf('/usr/share/thing', '/srv/app')
+      .includes('thing'), 'outside workspace fallback basename');
+
+    // 分支段：原生磁盘用 rev-parse 取分支，并可补 * 未提交标记
+    const repo = path.join(home, 'branch-repo');
+    fs.mkdirSync(repo, { recursive: true });
+    const git = (args) => spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
+    assert.strictEqual(git(['init', '-q', '-b', 'demo']).status, 0);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'user.name', 'test']);
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'hi\n');
+    git(['add', 'a.txt']);
+    git(['commit', '-qm', 'init']);
+    fs.appendFileSync(path.join(repo, 'a.txt'), 'mod\n');
+    writeConfig(home, { segments: ['branch'], style: 'default' });
+    out = stripAnsi(run(home, [], JSON.stringify({ workspace: { current_dir: repo, project_dir: repo } })));
+    assert(out.includes('demo*'), 'branch name + dirty marker');
 
     // 上下文圆点三档阈值
     writeConfig(home, { segments: ['context'], style: 'default' });

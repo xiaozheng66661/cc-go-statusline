@@ -77,14 +77,14 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 
 | 字段 | 说明 |
 | --- | --- |
-| `dir` | 目录：项目根显示项目名；子目录显示 `~/相对路径`（≤2 层完整，>2 层只留最后两层，`~/a/b/c/d/e/f` → `~/e/f`）；项目外显示目录名。名字完整显示，不截断 |
+| `dir` | 目录：在 `project_dir`（工作区根）时显示工作区目录名（如 `featxxx`）；在工作区子目录时显示 `~/相对工作区路径`（`~` = 工作区根，如 `~/android`、`~/android/app/src`，随 `current_dir` 实时变化）；工作区外显示当前目录名；完整显示不截断 |
 | `model` | 模型名（自动去掉 Claude Code 追加的尾部 `[...]` 变体后缀，如 `[1m]`） |
 | `effort` | 思考强度（low/medium/high/xhigh/max） |
 | `time` | 当前时间 HH:MM |
 | `context` | 上下文占用百分比，前带状态圆点 `●`：<50% 绿、50–79% 橙、≥80% 红；刷新瞬态报 0/缺失时沿用同会话上次有效值防闪跳 |
 | `cache` | 提示缓存状态（读 stdin 的 `prompt_cache`）：`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM，如 `cache 92% · 15:10`），否则 `cache:cold`；刷新瞬间短暂报 0/空时沿用同会话上次有效值防闪跳；默认勾选（老配置在配置器里也默认勾上） |
 | `quota` | OpenCode Go 额度（5h / 7d / 30d） |
-| `branch` | git 当前分支（含 ↑↓ 和 `*`） |
+| `branch` | git 当前分支（原生磁盘附带 ↑↓ 领先落后和 `*` 未提交；WSL `/mnt` 跨盘只显示分支名；Windows 版 git 创建的 worktree `.git` 里 `D:/...` 路径会自动转 `/mnt/d/...` 读取） |
 
 `segments` 里可插入 `"\n"` 实现多行；配置器里就是「+ ⏎ 换行点」。
 

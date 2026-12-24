@@ -11,7 +11,7 @@
 - **上下文状态圆点**：百分比前加 `●`，<50% 绿、50–79% 橙、≥80% 红（暗/亮主题各一套色）
 - **`cache` 缓存字段**：读 stdin 的 `prompt_cache`——`caching_observed` 为 true 才显示；`warm` 时显示命中率 + 过期时间（本地 HH:MM），否则 `cache:cold`；可在配置器开关/排序（默认勾选），自由搭配色 `palette.cache`（默认沿用时间色）
 - **渐变预设**：`tokyo`（东京夜）/ `catppuccin`（粉彩）/ `rosepine`（玫瑰松）/ `gruvbox`（暖焰）/ `aurora`（极光）；旧 `rainbow/violet/sunset/dracula` 后端仍兼容但配置器不再显示
-- **目录段规则**：子目录 ≤2 层完整显示，>2 层只留最后两层（`~/a/b/c/d/e/f` → `~/e/f`）；目录名不再按长度截断/加省略号，完整显示
+- **目录段规则**：工作区根（`current_dir == project_dir`）显示工作区目录名（如 `featxxx`）；工作区子目录显示 `~/相对工作区路径`（`~` = 工作区根，如 `~/android`，随 `current_dir` 实时变化）；工作区外回退当前目录名；完整显示不截断
 - **配置器调色器**：离线打包 Pickr（`docs/vendor`），支持色板/色相条/HEX 输入/预设色块/实时预览
 - **配置器字段与顺序合并**：单一纵向列表（中文名 + 示例值 + 显隐开关 + 拖动/↑↓ 排序），隐藏字段留在原位灰显，换行点作为列表行
 - **配置器布局**：顶部「字段与顺序 / 配色风格」两个 Tab，切换不改变两栏高度；右栏按内容高度定高，左栏两终端等分并底部对齐，「一键生效」吸底，自由搭配状态色默认折叠
@@ -19,6 +19,7 @@
 ### 修复
 - WSL/首次安装后配置已写入但状态栏不生效（未接入 `settings.json` 的 `statusLine`）
 - 默认灰 SGR dim 与 Claude Code 主题色叠加导致终端显示过暗；改为继承主题色 + 输入框边线色
+- **WSL `/mnt` 大仓库分支不显示**：分支改用 `git rev-parse --abbrev-ref HEAD` 快取；`/mnt` 跨盘跳过 `git status`（原生磁盘仍补 `↑↓` 和 `*`），避免 1.5s 超时被杀；兼容 Windows 版 git 创建的 worktree（`.git` 内 `D:/...` 自动转 `/mnt/d/...` 后用 `--git-dir/--work-tree` 读取）
 - **模型名去掉 `[1m]` 后缀**：Claude Code 在 `display_name` / `id` 末尾追加的 `[...]` 上下文变体标记不再显示
 - **Go 额度不显示**：`getToken()` 兼容常见 token 变量名——`OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_API_KEY`，环境变量与 `~/.claude/settings.json` 的 `env` 都认
 - **上下文/缓存百分比闪跳 0%**：同一会话上次有效值 2 分钟内遇到 0/空/极低瞬态值沿用上次值，避免 99% → 0% → 98%；同时修正 `hit_ratio: 0` 被误判为 null 的问题
