@@ -921,7 +921,7 @@ const SEGMENT_FNS = {
   dir: segDir, model: segModel, effort: segEffort, time: segTime,
   context: segContext, cache: segCache, quota: segQuota, branch: segBranch,
 };
-const DEFAULT_SEGMENTS = ['dir', 'model', 'effort', 'context', 'cache', 'quota', 'branch'];
+const DEFAULT_SEGMENTS = ['dir', 'model', 'effort', 'time', 'context', 'cache', 'quota', 'branch'];
 
 // ---------- stdin ----------
 function readStdin() {
@@ -1018,7 +1018,7 @@ token 优先级（从高到低）：
 子命令：
   cc-go-statusline config         打开配置器（点「一键生效」写入配置）
   cc-go-statusline install        接入 ~/.claude/settings.json 的 statusLine（npm -g 安装时自动执行）
-  cc-go-statusline set '<json>'   写入配置并自动接入 ~/.claude/settings.json 的 statusLine
+  cc-go-statusline set '<json/base64>'  写入配置并自动接入 ~/.claude/settings.json 的 statusLine
   cc-go-statusline uninstall      移除 settings.json 的 statusLine 与 ~/.config 目录（卸载前运行）
   cc-go-statusline --version      版本号
   cc-go-statusline --refresh-go   立即刷新 Go 额度缓存

@@ -179,6 +179,7 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 | `cc-go-statusline set '<json/base64>'` | 合并写入配置并自动接入 `statusLine` |
 | `cc-go-statusline install` | 手动执行接入（`npm -g` 安装时已自动调用） |
 | `cc-go-statusline uninstall` | 还原/移除 `settings.json` 的 `statusLine` 并删除配置目录 |
+| `cc-go-statusline --refresh-go` | 立即刷新 Go 额度缓存（不等 60s 过期） |
 | `cc-go-statusline --version` / `--help` | 版本 / 帮助 |
 
 ## 使用说明
@@ -234,6 +235,7 @@ npm uninstall -g cc-go-statusline   # 删除命令本身
 | --- | --- |
 | `~/.config/cc-go-statusline/config.json` | 用户配置 |
 | `~/.config/cc-go-statusline/usage-cache.json` | Go 额度缓存 |
+| `~/.config/cc-go-statusline/usage-cache.lock` | 额度后台刷新锁（15 秒过期） |
 | `~/.config/cc-go-statusline/display-state.json` | 上下文/缓存百分比防闪跳状态（按会话） |
 | `~/.config/cc-go-statusline/prev-statusline.json` | 覆盖前的原 `statusLine` 备份 |
 | `~/.claude/settings.json` | 写入/还原 `statusLine` |

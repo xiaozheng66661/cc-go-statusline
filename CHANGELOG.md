@@ -2,7 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/) 规范，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [0.3.0] - 2026-12-22
+## [未发布]
+
+### 修复
+- 无 `config.json` 时默认字段补上 `time`（`dir · model · effort · time · context · cache · quota · branch`），与 README / `--help` / 配置器默认一致
+- `--help` 的 `set` 用法补 `<base64>`；README 补 `--refresh-go` 子命令与 `usage-cache.lock` 说明
+
+## [0.3.0] - 2026-12-24
 
 ### 新增
 - **安装自动接入**：`npm install -g` 时 `postinstall` 自动写入 `~/.claude/settings.json` 的 `statusLine`（node + 脚本绝对路径，默认带 `refreshInterval: 10`）；`set` 与配置器「一键生效」同步接入
