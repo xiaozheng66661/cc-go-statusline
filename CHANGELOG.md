@@ -2,7 +2,7 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/) 规范，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [0.3.1] - 2026-12-24
 
 ### 修复
 - 无 `config.json` 时默认字段补上 `time`（`dir · model · effort · time · context · cache · quota · branch`），与 README / `--help` / 配置器默认一致
