@@ -997,7 +997,10 @@ function printHelp() {
 
 字段（默认顺序，可用 config.segments 重排/删减，插 "\\n" 换行）：
   dir · model · effort · time · context · cache · quota · branch
+  （dir：工作区根显示目录名，子目录显示 ~/相对工作区路径）
+  （model：自动去掉尾部 [..] 变体后缀，如 [1m]）
   （cache：prompt_cache 缓存状态，caching_observed 为 true 才显示）
+  （branch：原生磁盘带 ↑↓/*；WSL /mnt 跨盘只显示分支名）
 
 配色（config.style）：
   default（预设默认：跟 Claude Code 主题灰）· solid（纯色，配 color）
@@ -1010,7 +1013,7 @@ token 优先级（从高到低）：
   3. ~/.claude/settings.json 的 env（同上几个 key）
 
 配置文件（可选）：~/.config/cc-go-statusline/config.json
-  { "segments": ["dir","model","effort","time","context","cache","quota","branch"], "style": "gradient", "gradient": "sunset" }
+  { "segments": ["dir","model","effort","time","context","cache","quota","branch"], "style": "gradient", "gradient": "tokyo" }
 
 子命令：
   cc-go-statusline config         打开配置器（点「一键生效」写入配置）

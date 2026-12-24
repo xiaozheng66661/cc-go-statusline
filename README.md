@@ -5,7 +5,7 @@ Claude Code CLI 状态栏，**专注 OpenCode Go** 场景：目录 / 模型 / �
 ![可视化配置器](docs/screenshot.png)
 
 ```
-project │ deepseek-v4.1-flash high │ 14:23 │ ● 37% │ 5h 2% · 7d 9% · 30d 4% │ master↑1*
+project │ deepseek-v4.1-flash high │ 14:23 │ ● 37% │ cache 92% · 15:10 │ 5h 2% · 7d 9% · 30d 4% │ master↑1*
 ```
 
 > 市面上多数状态栏工具围绕 Claude 官方订阅的 rate limit / cost 做，不支持 OpenCode Go 的额度。
@@ -16,9 +16,9 @@ project │ deepseek-v4.1-flash high │ 14:23 │ ● 37% │ 5h 2% · 7d 9% ·
 - 实时读取 Claude Code 会话 JSON（stdin），零依赖
 - OpenCode Go 额度 60s 缓存 + 后台子进程刷新，不卡渲染
 - 上下文百分比前带状态圆点 `●`：<50% 绿、50–79% 橙、≥80% 红
-- git 分支实时读取（含 ↑↓ 领先落后、`*` 未提交），非 git 目录自动隐藏
-- 四套配色风格：预设默认（跟随 Claude Code 主题色）、纯色、渐变（彩虹/紫蓝/黄昏/极光/自定义）、自由搭配（逐字段配色，暗/亮可分开）
-- 可视化配置器：字段显隐、拖拽排序、换行点、配色选择（含调色盘与逐字段取色），点「一键生效」直接落地
+- git 分支实时读取（原生磁盘含 ↑↓ 领先落后、`*` 未提交；WSL `/mnt` 跨盘只取分支名），非 git 目录自动隐藏
+- 四套配色风格：预设默认（跟随 Claude Code 主题色）、纯色、渐变（东京夜/粉彩/玫瑰松/暖焰/极光/自定义）、自由搭配（逐字段配色，暗/亮可分开）
+- 可视化配置器：字段与顺序单一列表（开关/拖动/↑↓/换行点）、配色风格与 Pickr 调色器、底部一键生效（提示生效倒计时），改完无需重启
 
 ## 安装
 
@@ -45,7 +45,7 @@ cc-go-statusline config
 
 1. 顶部切到「字段与顺序」：用开关控制显隐、拖动或 ↑/↓ 排序，点「+ ⏎ 换行」插入换行点
 2. 切到「配色风格」：选择预设默认 / 纯色 / 渐变 / 自由搭配并调整颜色（展开的配置会自动滚入视野）
-3. 点「**一键生效**」——写入 `~/.config/cc-go-statusline/config.json`，并同步确保 `statusLine` 已接入；按钮下方会提示「最多 N 秒内自动刷新生效」（N = `settings.json` 的 `refreshInterval`，默认 10）
+3. 点「**一键生效**」——写入 `~/.config/cc-go-statusline/config.json`，并同步确保 `statusLine` 已接入；按钮上方会提示「最多 N 秒内自动刷新生效」（N = `settings.json` 的 `refreshInterval`，默认 10）
 
 有 `refreshInterval: 10` 时最多 10 秒自动刷新（无需重启）；没有就重启 Claude Code。
 
@@ -173,26 +173,15 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 
 ## 使用说明
 
-### 命令行子命令
-
-| 命令 | 作用 |
-| --- | --- |
-| `cc-go-statusline` | 状态栏本体（读 stdin JSON 输出） |
-| `cc-go-statusline config` | 打开可视化配置器（本地服务，改完一键生效） |
-| `cc-go-statusline set '<json>'` | 写入配置（合并，不覆盖已有字段） |
-| `cc-go-statusline uninstall` | 卸载清理（settings.json 的 statusLine + 配置目录） |
-| `cc-go-statusline --version` | 版本号 |
-| `cc-go-statusline --refresh-go` | 立即刷新 Go 额度缓存 |
-
 ### 可视化配置器怎么用
 
-1. `cc-go-statusline config` → 自动打开浏览器（本地服务；**已有配置会自动回填**）
-2. 左栏实时预览（默认灰 / 整行渐变 / 多彩，即点即看）
-3. 右栏：
-   - 字段列表：点一下启用/禁用（禁用变灰，列表常驻）
-   - 拖动字段排序
-   - 拖 `⏎` 换行点到字段**之间** → 状态栏变多行
-4. 点「**一键生效**」→ 直接写入 `~/.config/cc-go-statusline/config.json`
+1. `cc-go-statusline config` → 启动本地服务并打开浏览器（**已有配置自动回填**）
+2. 左栏实时预览暗色/亮色终端效果
+3. 右栏顶部两个 Tab，切换不会让左栏高度跳动：
+   - **字段与顺序**：单一纵向列表；每行有中文名 + 示例值、`↑/↓` 微调、拖动排序、显示开关；隐藏字段原地灰显；点「+ ⏎ 换行」添加换行点（可拖动/删除）
+   - **配色风格**：四种风格（预设默认 / 纯色 / 渐变 / 自由搭配）；渐变含色样预览；自由搭配支持亮暗共用开关、按暗/亮分别编辑、逐字段 Pickr 取色器与重置；展开的配置会自动滚入右栏可见区域
+4. 点底部「**一键生效**」→ 写入 `config.json` 并确保 `statusLine` 已接入；按钮上方提示「最多 N 秒内自动刷新生效」
+5. 本地一键生效模式不显示「配置预览/手动命令」输出区；直接打开 `docs/configurator.html` 时才显示并可复制命令兜底
 
 ### 多行状态栏
 
@@ -211,7 +200,10 @@ cc-go-statusline set '{"segments":["dir","model","context","quota","branch"],"st
 - 需要 **Node.js ≥ 18**（包零依赖）
 - Windows / macOS / Linux
 - 配置器自动开浏览器：Windows `start`、macOS `open`、Linux `xdg-open`（没有时提示手动打开 URL）
-- 配置统一在 `~/.config/cc-go-statusline/`；目录显示跨平台（`~` 子目录）
+- 配置统一在 `~/.config/cc-go-statusline/`
+- 目录显示按 `workspace.current_dir` 相对 `workspace.project_dir`：工作区根显示目录名，子目录显示 `~/相对路径`
+- **Windows + WSL 共用 worktree**：建议两边的 git 都执行 `git config --global worktree.useRelativePaths true`（Git ≥ 2.48），已有 worktree 可 `git worktree repair <路径>` 或手工改成相对 `gitdir:`；否则 Windows 版 git 写的 `D:/...` 路径在 WSL 里会报 `not a git repository`（状态栏已内置盘符转换兜底）
+- WSL `/mnt` 跨盘仓库的 `git status` 很慢，分支段只显示分支名（不显示 `↑↓/*`），原生磁盘仍保留状态装饰
 
 ## 卸载
 
@@ -232,6 +224,7 @@ npm uninstall -g cc-go-statusline   # 删除命令本身
 | --- | --- |
 | `~/.config/cc-go-statusline/config.json` | 用户配置 |
 | `~/.config/cc-go-statusline/usage-cache.json` | Go 额度缓存 |
+| `~/.config/cc-go-statusline/display-state.json` | 上下文/缓存百分比防闪跳状态（按会话） |
 | `~/.config/cc-go-statusline/prev-statusline.json` | 覆盖前的原 `statusLine` 备份 |
 | `~/.claude/settings.json` | 写入/还原 `statusLine` |
 
@@ -241,10 +234,21 @@ npm uninstall -g cc-go-statusline   # 删除命令本身
 cc-go-statusline/
 ├── bin/cc-go-statusline.js   # CLI 入口（状态栏渲染 + 配置器服务）
 ├── docs/
-│   └── configurator.html     # 可视化配置器
+│   ├── configurator.html     # 可视化配置器
+│   ├── vendor/               # 离线 Pickr 调色器
+│   └── screenshot.png        # README 截图
+├── test/smoke.js             # 冒烟测试（临时 HOME，不碰真实配置）
 ├── package.json
 ├── LICENSE
 └── README.md
 ```
+
+## 开发与测试
+
+```bash
+npm test   # 跑 test/smoke.js：CLI、安装/卸载还原、配色与字段规则、配置器服务
+```
+
+测试全部使用临时目录作为 HOME，不会读写你真实的 `~/.claude` / `~/.config`。
 
 更新记录见 [CHANGELOG.md](CHANGELOG.md)。
