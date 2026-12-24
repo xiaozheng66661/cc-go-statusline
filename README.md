@@ -1,8 +1,18 @@
 # cc-go-statusline
 
-Claude Code CLI 状态栏，**专注 OpenCode Go** 场景：目录 / 模型 / 思考强度 / 时间 / 上下文 / 缓存 / Go 额度（5h·7d·30d）/ git 分支，带可视化配置器。
+[![npm version](https://img.shields.io/npm/v/cc-go-statusline.svg)](https://www.npmjs.com/package/cc-go-statusline)
+[![license](https://img.shields.io/npm/l/cc-go-statusline.svg)](LICENSE)
+[![node](https://img.shields.io/node/v/cc-go-statusline.svg)](package.json)
+![platform](https://img.shields.io/badge/platform-Windows%20%7C%20WSL%20%7C%20Linux-0078d4)
+![OpenCode Go](https://img.shields.io/badge/OpenCode%20Go-quota%205h%C2%B77d%C2%B730d-10b981)
+
+**专为 OpenCode Go 做的 Claude Code 状态栏：直接显示 5h / 7d / 30d 额度**，带可视化配置器。
+
+目录 / 模型 / 思考强度 / 时间 / 上下文 / 缓存 / Go 额度（5h·7d·30d）/ git 分支。
 
 ![可视化配置器](docs/screenshot.png)
+
+![配置器演示：切换配色并一键生效](docs/configurator.gif)
 
 ```
 project │ deepseek-v4.1-flash high │ 14:23 │ ● 37% │ cache 92% · 15:10 │ 5h 2% · 7d 9% · 30d 4% │ master↑1*
@@ -236,6 +246,7 @@ cc-go-statusline/
 ├── docs/
 │   ├── configurator.html     # 可视化配置器
 │   ├── vendor/               # 离线 Pickr 调色器
+│   ├── configurator.gif      # 配置器演示动图
 │   └── screenshot.png        # README 截图
 ├── test/smoke.js             # 冒烟测试（临时 HOME，不碰真实配置）
 ├── package.json
